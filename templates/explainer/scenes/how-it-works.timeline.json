@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "tracks": {
+    "title": { "enter": { "at": 0.1, "dur": 0.5, "preset": "rise" } },
+    "choose": { "enter": { "at": 0.7, "dur": 0.5, "preset": "rise" } },
+    "choose-words": { "enter": { "at": 0.9, "dur": 0.4, "preset": "fade" } },
+    "code": { "enter": { "at": 2, "dur": 0.5, "preset": "rise" } },
+    "digit": { "enter": { "at": 2.3, "dur": 0.35, "preset": "rise", "stagger": 0.15 } },
+    "code-words": { "enter": { "at": 2.2, "dur": 0.4, "preset": "fade" } },
+    "collect": { "enter": { "at": 3.6, "dur": 0.5, "preset": "rise" } },
+    "collect-words": { "enter": { "at": 3.8, "dur": 0.4, "preset": "fade" } },
+    "hand": {
+      "enter": { "at": 3.8, "dur": 0.3, "preset": "fade" },
+      "rotate": [
+        [4, 0],
+        [5.8, 405, "in-out"]
+      ]
+    }
+  }
+}

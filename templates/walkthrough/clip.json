@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "title": "Claim an expense",
+  "claim": "Claiming an expense takes three steps and one photo.",
+  "scenes": [
+    {
+      "id": "opening",
+      "name": "Opening",
+      "seconds": 5,
+      "words": "Claim an expense in three steps.",
+      "picture": "The title beside a receipt."
+    },
+    {
+      "id": "new-claim",
+      "name": "New claim",
+      "seconds": 6.5,
+      "words": "Press New claim.",
+      "picture": "The list of claims. The pointer goes to the button, and the camera follows."
+    },
+    {
+      "id": "add-receipt",
+      "name": "Add the receipt",
+      "seconds": 7,
+      "words": "Drop in a photo, and the form fills itself.",
+      "picture": "A receipt lands in the form, and three fields fill in."
+    },
+    {
+      "id": "send",
+      "name": "Send it",
+      "seconds": 6,
+      "words": "Send it for approval.",
+      "picture": "The pointer presses Send, and the claim says who has it."
+    },
+    {
+      "id": "recap",
+      "name": "Recap",
+      "seconds": 4.5,
+      "words": "New claim, receipt, send.",
+      "picture": "The three steps, ticked off one after another."
+    }
+  ]
+}

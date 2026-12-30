@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "templates": [
+    {
+      "id": "explainer",
+      "name": "Explainer",
+      "about": "Makes an idea clear: what is wrong, a better way, how it works, and what to do.",
+      "cover": "nobody-home"
+    },
+    {
+      "id": "animated-chart",
+      "name": "Animated chart",
+      "about": "One finding from a table of numbers, compared with the year before.",
+      "cover": "the-months"
+    },
+    {
+      "id": "walkthrough",
+      "name": "Walkthrough",
+      "about": "Shows how to do something on a screen, step by step.",
+      "cover": "add-receipt"
+    },
+    {
+      "id": "title-card",
+      "name": "Title card",
+      "about": "An opening, a chapter and a closing, for an event or a longer film.",
+      "cover": "opening"
+    },
+    {
+      "id": "before-and-after",
+      "name": "Before and after",
+      "about": "What changed: how it was, what went, and what it is now.",
+      "cover": "before"
+    },
+    {
+      "id": "data-story",
+      "name": "Data story",
+      "about": "An argument from numbers: a trend, its cause, a limit and a request.",
+      "cover": "the-reason"
+    }
+  ]
+}

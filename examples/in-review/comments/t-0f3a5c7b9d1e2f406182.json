@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "anchor": {
+    "scene": "the-change",
+    "from": 2.1,
+    "to": 2.1
+  },
+  "status": "open",
+  "comments": [
+    {
+      "id": "c-1",
+      "author": {
+        "kind": "person",
+        "name": "Grace"
+      },
+      "body": "Can this number stay on a little longer?",
+      "createdAt": "2026-12-23T10:30:00.000Z",
+      "via": "copy"
+    }
+  ]
+}

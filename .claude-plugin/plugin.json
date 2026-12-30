@@ -1,0 +1,12 @@
+{
+  "name": "motion-canvas",
+  "displayName": "motion-canvas",
+  "version": "0.1.0",
+  "description": "Make short animated explainers, charts and walkthroughs with AI in a live canvas. Every clip is a folder of plain files in the repo.",
+  "icon": "./assets/icon.png",
+  "author": { "name": "ryantsullivan", "url": "https://github.com/ryantsullivan" },
+  "repository": "https://github.com/ryantsullivan/motion-canvas",
+  "license": "MIT",
+  "keywords": ["motion", "animation", "video", "explainers", "charts", "co-editing"],
+  "network": { "hosts": ["huggingface.co"] }
+}

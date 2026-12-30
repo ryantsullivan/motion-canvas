@@ -1,0 +1,177 @@
+{
+  "$description": "Colour roles for the light theme. Roles left out keep the shared neutral value.",
+  "color": {
+    "$type": "color",
+    "canvas": {
+      "$value": "#f5f6f8",
+      "$description": "Behind the page"
+    },
+    "surface": {
+      "$value": "#ffffff",
+      "$description": "Cards, tables and the page itself"
+    },
+    "surface-raised": {
+      "$value": "#ffffff",
+      "$description": "Menus, dialogs and popovers"
+    },
+    "surface-sunken": {
+      "$value": "#ebeef2",
+      "$description": "Wells, table headers and code"
+    },
+    "surface-hover": {
+      "$value": "#eceff3"
+    },
+    "surface-active": {
+      "$value": "#e1e5ea"
+    },
+    "border": {
+      "$value": "#e0e4e9"
+    },
+    "border-strong": {
+      "$value": "#bcc4cd"
+    },
+    "control-border": {
+      "$value": "#85909c",
+      "$description": "The edge of inputs and checkboxes, at least 3:1 on surface"
+    },
+    "text": {
+      "$value": "#15191e"
+    },
+    "text-muted": {
+      "$value": "#4d5762",
+      "$description": "Secondary text, at least 4.5:1 on surface and canvas"
+    },
+    "text-faint": {
+      "$value": "#66707b",
+      "$description": "Placeholders and hints, at least 4.5:1 on surface"
+    },
+    "text-inverse": {
+      "$value": "#ffffff"
+    },
+    "accent": {
+      "$value": "#2456c7",
+      "$description": "Primary actions, links and what is selected"
+    },
+    "accent-hover": {
+      "$value": "#1c469f"
+    },
+    "accent-soft": {
+      "$value": "#e8eefb"
+    },
+    "accent-text": {
+      "$value": "#ffffff"
+    },
+    "focus": {
+      "$value": "#2456c7"
+    },
+    "danger": {
+      "$value": "#b3261e"
+    },
+    "danger-hover": {
+      "$value": "#911d17"
+    },
+    "danger-soft": {
+      "$value": "#fbeae8"
+    },
+    "danger-text": {
+      "$value": "#ffffff",
+      "$description": "Text on a danger fill"
+    },
+    "warning": {
+      "$value": "#855700"
+    },
+    "warning-soft": {
+      "$value": "#fbf1da"
+    },
+    "success": {
+      "$value": "#1a6b42"
+    },
+    "success-soft": {
+      "$value": "#e3f3ea"
+    },
+    "selection": {
+      "$value": "#cfddf8"
+    },
+    "highlight": {
+      "$value": "#fbeea6"
+    },
+    "scrim": {
+      "$value": "rgb(13 17 23 / 0.45)",
+      "$description": "Behind a dialog"
+    },
+    "chart-1": {
+      "$value": "#2456c7",
+      "$description": "Series colours, used in this order and never repeated"
+    },
+    "chart-2": {
+      "$value": "#b8860b"
+    },
+    "chart-3": {
+      "$value": "#0f8a72"
+    },
+    "chart-4": {
+      "$value": "#9a4fb0"
+    },
+    "chart-5": {
+      "$value": "#6a9a1c"
+    },
+    "chart-6": {
+      "$value": "#c2446b"
+    },
+    "chart-track": {
+      "$value": "#e4eaf6",
+      "$description": "The unfilled part of a meter or progress bar"
+    },
+    "chart-seq-1": {
+      "$value": "#dbe5fa",
+      "$description": "One measure from low to high"
+    },
+    "chart-seq-2": {
+      "$value": "#b0c6f3"
+    },
+    "chart-seq-3": {
+      "$value": "#7c9fe8"
+    },
+    "chart-seq-4": {
+      "$value": "#4a76d8"
+    },
+    "chart-seq-5": {
+      "$value": "#2456c7"
+    },
+    "chart-seq-6": {
+      "$value": "#173a8a"
+    },
+    "chart-div-1": {
+      "$value": "#7d5a05",
+      "$description": "Two directions around a grey middle"
+    },
+    "chart-div-2": {
+      "$value": "#dcc07a"
+    },
+    "chart-div-3": {
+      "$value": "#dfe2e6"
+    },
+    "chart-div-4": {
+      "$value": "#8badf0"
+    },
+    "chart-div-5": {
+      "$value": "#2456c7"
+    },
+    "wire-paper": {
+      "$value": "#ffffff",
+      "$description": "Wireframe mode replaces every other colour with these greys"
+    },
+    "wire-fill": {
+      "$value": "#ececec"
+    },
+    "wire-line": {
+      "$value": "#8c8c8c"
+    },
+    "wire-ink": {
+      "$value": "#3a3a3a"
+    },
+    "wire-note": {
+      "$value": "#5c5c5c"
+    }
+  }
+}

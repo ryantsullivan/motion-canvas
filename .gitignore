@@ -1,0 +1,11 @@
+target/
+node_modules/
+out/
+.motion-canvas/
+.canvas-engine/
+*.log
+.DS_Store
+
+dist/
+playwright-report/
+test-results/

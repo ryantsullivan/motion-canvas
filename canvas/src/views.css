@@ -1,0 +1,440 @@
+/* The storyboard, the script, and the switch between them and the scenes. */
+
+.mc-views {
+  display: flex;
+  gap: 2px;
+  padding: 1px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+}
+
+.mc-views > button[aria-pressed='true'],
+.mc-views > button[aria-pressed='true']:hover {
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+}
+
+.mc-board,
+.mc-script {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden auto;
+  padding: var(--space-5) max(var(--space-5), calc(50% - 40rem));
+  outline: none;
+}
+
+/* A field that reads as text until it is used. */
+:is(.mc-board, .mc-script) .dc-field {
+  border-color: transparent;
+  background: transparent;
+}
+
+:is(.mc-board, .mc-script) .dc-field:hover:enabled {
+  border-color: var(--color-border);
+}
+
+:is(.mc-board, .mc-script) .dc-field:focus {
+  background: var(--color-surface);
+}
+
+:is(.mc-board, .mc-script) .mc-long {
+  field-sizing: content;
+  resize: none;
+}
+
+.mc-script .mc-caption {
+  background: var(--color-surface);
+}
+
+/* There is room for more than two numbers here, so they stay small and look like fields. */
+.mc-script .mc-caption-times {
+  grid-template-columns: 6rem 6rem auto;
+  justify-content: start;
+}
+
+.mc-script .mc-caption-times .dc-field {
+  border-color: var(--color-border);
+}
+
+.mc-script .mc-caption textarea {
+  min-height: 0;
+}
+
+.mc-board-head {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-4);
+}
+
+.mc-board-head > .mc-long {
+  min-height: 0;
+  font-size: var(--size-h3);
+  font-weight: 600;
+  line-height: var(--leading-snug);
+}
+
+.mc-brief {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.mc-brief label > span:first-child {
+  padding-left: calc(var(--space-2) + 1px);
+}
+
+.mc-brief label {
+  flex: 0 1 13rem;
+}
+
+.mc-brief label:nth-child(3) {
+  flex-basis: 6rem;
+}
+
+.mc-board-length {
+  margin: 0 var(--space-2) 0 auto;
+  font-size: var(--size-sm);
+  line-height: 28px;
+}
+
+.mc-board-length strong {
+  color: var(--color-text);
+}
+
+.mc-beats,
+.mc-script > ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mc-beats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: var(--space-4);
+}
+
+.mc-beat {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto auto 1fr auto;
+  min-width: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  outline: none;
+}
+
+.mc-beat:hover {
+  border-color: var(--color-border-strong);
+}
+
+.mc-beat[aria-current] {
+  border-color: var(--color-accent);
+  box-shadow: 0 0 0 1px var(--color-accent);
+}
+
+.mc-beat:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.mc-beat[data-claude] {
+  border-color: var(--color-claude);
+  box-shadow: 0 0 0 1px var(--color-claude);
+}
+
+.mc-beat[data-moved] {
+  opacity: 0.5;
+}
+
+.mc-beat[data-mark]::before {
+  position: absolute;
+  inset-block: 0;
+  left: calc(var(--space-4) / -2 - 2px);
+  width: 3px;
+  border-radius: 2px;
+  background: var(--color-accent);
+  content: '';
+}
+
+.mc-beat[data-mark='after']::before {
+  right: calc(var(--space-4) / -2 - 2px);
+  left: auto;
+}
+
+.mc-beat > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.mc-beat-grip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-width: 28px;
+  min-height: 28px;
+  cursor: grab;
+  font-size: var(--size-xs);
+  font-variant-numeric: tabular-nums;
+  touch-action: none;
+  user-select: none;
+}
+
+[data-moving] .mc-beat-grip {
+  cursor: grabbing;
+}
+
+.mc-beat-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.mc-beat-name > .dc-field {
+  color: var(--color-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+
+.mc-beat .mc-number {
+  width: 5rem;
+}
+
+.mc-beat .mc-number > input {
+  text-align: right;
+}
+
+.mc-beat-picture {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  padding: 0 var(--space-3);
+  user-select: none;
+}
+
+.mc-beat-picture .mc-card {
+  width: min(100%, 180px * var(--shape));
+}
+
+.mc-beat-picture > span:last-child:not(.mc-card) {
+  position: absolute;
+  bottom: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.mc-beat[data-hidden] .mc-beat-picture,
+.mc-said[data-hidden] .mc-said-picture {
+  opacity: 0.4;
+}
+
+.mc-beat-words {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) 0;
+}
+
+.mc-beat-words label {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+}
+
+.mc-beat-words label > span {
+  padding: 5px 0 0 var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.mc-beat-words .mc-long {
+  min-height: 3.2em;
+}
+
+.mc-beat > footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-1) var(--space-2) var(--space-2);
+}
+
+.mc-beat-new {
+  display: grid;
+  place-items: center;
+  min-height: 12rem;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-lg);
+}
+
+/* That the clip is not saved can stand there for long, so the page begins below it. */
+.dc-shell:has(.mc-unkept) :is(.mc-board, .mc-script) {
+  padding-top: 112px;
+}
+
+.mc-script {
+  padding-inline: max(var(--space-5), calc(50% - 28rem));
+}
+
+.mc-script-head,
+.mc-script-actions,
+.mc-said-words > header,
+.mc-said-time {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.mc-script-head {
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.mc-script-head h2,
+.mc-said h3,
+.mc-said-time,
+.mc-script-offer > * {
+  margin: 0;
+}
+
+.mc-script-head h2 {
+  font-size: var(--size-h3);
+}
+
+.mc-script-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: var(--size-sm);
+}
+
+.mc-script-offer > blockquote {
+  flex-basis: 100%;
+  max-height: 10rem;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+
+.mc-said {
+  display: grid;
+  grid-template-columns: minmax(9rem, 15rem) minmax(0, 1fr);
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.mc-said[aria-current] {
+  border-radius: var(--radius-md);
+  background: var(--color-accent-soft);
+}
+
+.mc-said[data-claude] {
+  border-radius: var(--radius-md);
+  box-shadow: inset 0 0 0 1px var(--color-claude);
+}
+
+.mc-said-picture {
+  display: grid;
+  align-self: start;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  cursor: pointer;
+}
+
+.mc-said-picture .mc-card {
+  width: min(100%, 180px * var(--shape));
+  justify-self: center;
+}
+
+.mc-said-picture:hover .mc-card {
+  border-color: var(--color-border-strong);
+}
+
+.mc-said-picture:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.mc-said-words {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+}
+
+.mc-said-words > header {
+  justify-content: space-between;
+  padding-inline: calc(var(--space-2) + 1px);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-said-words > header > span {
+  flex: none;
+}
+
+.mc-said h3 {
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: var(--size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-said .mc-long {
+  min-height: 3.6em;
+  font-size: var(--size-md);
+  line-height: var(--leading-normal, 1.5);
+}
+
+.mc-said-time {
+  flex-wrap: wrap;
+  min-height: 28px;
+  padding-inline: calc(var(--space-2) + 1px);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.mc-said-time[data-short] {
+  color: var(--color-text);
+}
+
+.mc-said-time > svg {
+  color: var(--color-warning);
+}
+
+/* At 400% the words go under the picture. */
+@media (max-width: 479px) {
+  .mc-said {
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 0;
+  }
+
+  .mc-said-picture {
+    max-width: 15rem;
+  }
+
+  .mc-script-head {
+    flex-wrap: wrap;
+  }
+}
+
+@media (forced-colors: active) {
+  :is(.mc-beat, .mc-said)[aria-current],
+  .mc-views > button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+  }
+}

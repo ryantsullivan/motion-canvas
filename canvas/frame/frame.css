@@ -1,0 +1,59 @@
+html,
+body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  background: transparent;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.scene[data-shown] {
+  visibility: visible;
+}
+
+/* Hidden parts of a scene stay hidden, whatever scene shows. */
+/* The captions are a second picture over the scene. */
+.scene > svg {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Letters as wide as their font says, whatever size the window has. */
+  text-rendering: geometricPrecision;
+}
+
+.typing-turned {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.typing-turned > * {
+  pointer-events: auto;
+}
+
+.typing {
+  position: absolute;
+  /* Over the scene, also over one that is drawn again meanwhile. */
+  z-index: 1;
+  min-width: 0.5em;
+  margin: 0;
+  padding: 0;
+  outline: none;
+  width: max-content;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* Where letters are measured beside the scene. */
+.measuring {
+  position: absolute;
+  visibility: hidden;
+}

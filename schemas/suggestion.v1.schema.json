@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A change that AI suggests",
+  "description": "suggestions/<id>.json, version 1. docs/FORMAT.md explains every field. Fields that are not named here are kept as they are.",
+  "type": "object",
+  "required": ["version", "createdAt", "changes"],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "reason": {
+      "type": "string",
+      "description": "Why, in a sentence."
+    },
+    "createdAt": {
+      "type": "string",
+      "description": "RFC 3339, in UTC."
+    },
+    "batch": {
+      "type": "string",
+      "description": "The same for suggestions that belong together."
+    },
+    "thread": {
+      "type": "string",
+      "description": "The comment thread it answers."
+    },
+    "changes": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["in", "key"],
+        "properties": {
+          "in": {
+            "enum": ["clip", "scenes", "audio", "timelines", "tracks", "files"],
+            "description": "The map of the live clip."
+          },
+          "key": {
+            "type": "string"
+          },
+          "before": {
+            "description": "What was there. Missing when nothing was."
+          },
+          "after": {
+            "description": "What is there with it. Missing when it goes."
+          }
+        },
+        "anyOf": [
+          {
+            "required": ["before"]
+          },
+          {
+            "required": ["after"]
+          }
+        ]
+      }
+    }
+  }
+}

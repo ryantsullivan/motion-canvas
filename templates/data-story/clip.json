@@ -1,0 +1,43 @@
+{
+  "version": 1,
+  "title": "The early boat",
+  "claim": "A second early boat would carry the passengers that the first one leaves behind.",
+  "theme": "dark",
+  "scenes": [
+    {
+      "id": "last-year",
+      "name": "Last year",
+      "seconds": 5,
+      "words": "412,000 people took the ferry last year.",
+      "picture": "One number, counting up."
+    },
+    {
+      "id": "the-turn",
+      "name": "The turn",
+      "seconds": 8,
+      "words": "After three years of decline, it turned.",
+      "picture": "A line over seven years, with the lowest one marked."
+    },
+    {
+      "id": "the-reason",
+      "name": "The reason",
+      "seconds": 8,
+      "words": "The early boat brought most of them back.",
+      "picture": "Steps from the lowest year to last year, one for each boat."
+    },
+    {
+      "id": "the-limit",
+      "name": "The limit",
+      "seconds": 7.5,
+      "words": "Now it is full three days in five.",
+      "picture": "A bar for each boat, with the early one marked."
+    },
+    {
+      "id": "the-ask",
+      "name": "The ask",
+      "seconds": 6,
+      "words": "Add a second early boat.",
+      "picture": "Two boats, and the second one arrives."
+    }
+  ]
+}

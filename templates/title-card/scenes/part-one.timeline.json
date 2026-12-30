@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "tracks": {
+    "number": { "enter": { "at": 0, "dur": 0.7, "preset": "rise" } },
+    "rule": { "enter": { "at": 0.3, "dur": 0.8, "preset": "draw" } },
+    "part": { "enter": { "at": 0.5, "dur": 0.5, "preset": "fade" } },
+    "name": { "enter": { "at": 0.7, "dur": 0.6, "preset": "rise" } },
+    "name-end": { "enter": { "at": 0.9, "dur": 0.6, "preset": "rise" } }
+  }
+}

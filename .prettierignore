@@ -1,0 +1,13 @@
+vendor/
+target/
+out/
+Cargo.lock
+pnpm-lock.yaml
+# The engine writes these files in its own way.
+examples/**/*.json
+dist/
+playwright-report/
+test-results/
+crates/motion-canvas/js/
+# One line for each file, as its script writes it.
+letters/letters.json

@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "title": "Access on day one",
+  "claim": "New starters wait fifteen days for access they could have on day one.",
+  "brief": {
+    "audience": "Team leads",
+    "place": "A town hall",
+    "seconds": 20
+  },
+  "kit": "starter",
+  "theme": "light",
+  "size": {
+    "width": 1920,
+    "height": 1080
+  },
+  "fps": 30,
+  "mode": "auto",
+  "captionLook": { "size": "normal", "place": "bottom" },
+  "scenes": [
+    {
+      "id": "the-wait",
+      "name": "The wait",
+      "seconds": 4,
+      "words": "Fifteen days without access.",
+      "picture": "One large number, then the sentence."
+    },
+    {
+      "id": "by-month",
+      "name": "By month",
+      "seconds": 6.5,
+      "words": "It has not improved all year.",
+      "picture": "A bar for each month, with the last one marked."
+    },
+    {
+      "id": "the-ask",
+      "name": "The ask",
+      "seconds": 5,
+      "words": "Ask for access before the first day.",
+      "picture": "The sentence, with the date moved forward."
+    }
+  ],
+  "audio": [
+    {
+      "id": "bed",
+      "kind": "music",
+      "preset": "warm",
+      "tempo": 90,
+      "key": "D major"
+    },
+    {
+      "id": "number-lands",
+      "kind": "effect",
+      "preset": "tick",
+      "scene": "the-wait",
+      "element": "number"
+    },
+    {
+      "id": "to-the-ask",
+      "kind": "effect",
+      "preset": "rise",
+      "scene": "the-ask",
+      "at": -1.5,
+      "seconds": 1.5
+    }
+  ]
+}

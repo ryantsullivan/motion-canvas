@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "tracks": {
+    "step": { "enter": { "at": 0.1, "dur": 0.5, "preset": "rise", "stagger": 0.6 } },
+    "tick": { "enter": { "at": 0.5, "dur": 0.35, "preset": "draw", "stagger": 0.6 } },
+    "where": { "enter": { "at": 2.3, "dur": 0.5, "preset": "fade" } }
+  }
+}

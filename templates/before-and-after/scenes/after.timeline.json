@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "tracks": {
+    "title": { "enter": { "at": 0.1, "dur": 0.5, "preset": "rise" } },
+    "before-words": { "enter": { "at": 0.5, "dur": 0.4, "preset": "fade" } },
+    "before": { "enter": { "at": 0.6, "dur": 1.8, "preset": "grow-right", "ease": "linear" } },
+    "before-days": { "enter": { "at": 1.1, "dur": 0.4, "preset": "fade" } },
+    "after-words": { "enter": { "at": 2.6, "dur": 0.4, "preset": "fade" } },
+    "after": { "enter": { "at": 2.7, "dur": 0.3, "preset": "grow-right", "ease": "linear" } },
+    "after-days": { "enter": { "at": 3, "dur": 0.4, "preset": "fade" } }
+  }
+}

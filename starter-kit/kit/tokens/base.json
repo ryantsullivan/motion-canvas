@@ -1,0 +1,157 @@
+{
+  "$description": "Type, space, shape and motion. Shared by both themes. Values left out keep the shared neutral value.",
+  "font": {
+    "$type": "fontFamily",
+    "sans": {
+      "$value": ["Geist", "system-ui", "sans-serif"]
+    },
+    "serif": {
+      "$value": ["Source Serif 4", "Georgia", "serif"]
+    },
+    "mono": {
+      "$value": ["Geist Mono", "ui-monospace", "monospace"]
+    }
+  },
+  "size": {
+    "$type": "dimension",
+    "xs": {
+      "$value": "0.75rem"
+    },
+    "sm": {
+      "$value": "0.8125rem"
+    },
+    "md": {
+      "$value": "0.875rem"
+    },
+    "body": {
+      "$value": "1rem"
+    },
+    "h6": {
+      "$value": "0.9375rem"
+    },
+    "h5": {
+      "$value": "1.0625rem"
+    },
+    "h4": {
+      "$value": "1.25rem"
+    },
+    "h3": {
+      "$value": "1.5rem"
+    },
+    "h2": {
+      "$value": "1.875rem"
+    },
+    "h1": {
+      "$value": "2.375rem"
+    },
+    "display": {
+      "$value": "3.5rem"
+    }
+  },
+  "weight": {
+    "$type": "fontWeight",
+    "regular": {
+      "$value": 400
+    },
+    "medium": {
+      "$value": 500
+    },
+    "semibold": {
+      "$value": 600
+    }
+  },
+  "leading": {
+    "$type": "number",
+    "tight": {
+      "$value": 1.15
+    },
+    "snug": {
+      "$value": 1.4
+    },
+    "body": {
+      "$value": 1.6
+    }
+  },
+  "tracking": {
+    "$type": "dimension",
+    "tight": {
+      "$value": "-0.02em"
+    },
+    "normal": {
+      "$value": "0em"
+    },
+    "wide": {
+      "$value": "0.02em"
+    }
+  },
+  "radius": {
+    "$type": "dimension",
+    "sm": {
+      "$value": "5px"
+    },
+    "md": {
+      "$value": "8px"
+    },
+    "lg": {
+      "$value": "12px"
+    },
+    "full": {
+      "$value": "999px"
+    }
+  },
+  "control": {
+    "$type": "dimension",
+    "sm": {
+      "$value": "1.75rem",
+      "$description": "Heights of buttons and inputs"
+    },
+    "md": {
+      "$value": "2.25rem"
+    },
+    "lg": {
+      "$value": "2.75rem"
+    }
+  },
+  "container": {
+    "$type": "dimension",
+    "sm": {
+      "$value": "40rem"
+    },
+    "md": {
+      "$value": "52rem"
+    },
+    "lg": {
+      "$value": "72rem"
+    },
+    "xl": {
+      "$value": "90rem"
+    }
+  },
+  "breakpoint": {
+    "$type": "dimension",
+    "mobile": {
+      "$value": "390px"
+    },
+    "tablet": {
+      "$value": "834px"
+    },
+    "desktop": {
+      "$value": "1280px"
+    },
+    "wide": {
+      "$value": "1536px"
+    }
+  },
+  "shadow": {
+    "$type": "shadow",
+    "sm": {
+      "$value": "0 1px 2px rgb(15 23 32 / 0.06)"
+    },
+    "md": {
+      "$value": "0 4px 12px rgb(15 23 32 / 0.08), 0 1px 3px rgb(15 23 32 / 0.06)"
+    },
+    "lg": {
+      "$value": "0 20px 48px rgb(15 23 32 / 0.18), 0 4px 12px rgb(15 23 32 / 0.08)"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "tracks": {
+    "title": { "enter": { "at": 0.1, "dur": 0.5, "preset": "rise" } },
+    "saved": { "enter": { "at": 0.6, "dur": 1.4, "preset": "build" } }
+  }
+}

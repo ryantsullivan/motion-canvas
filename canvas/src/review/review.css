@@ -1,0 +1,678 @@
+/* The review of a clip: comments and suggestions on the right side, on the timeline and on the frame. */
+
+.mc-detail {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+
+.mc-clay {
+  color: var(--color-claude);
+}
+
+/* On the timeline */
+
+.mc-lane .mc-line-track {
+  height: calc(min(var(--lines), 3) * 26px);
+  overflow: hidden auto;
+  background: var(--color-surface-sunken);
+  border-radius: var(--radius-sm);
+  cursor: crosshair;
+  touch-action: none;
+  scrollbar-width: none;
+}
+
+.mc-lane-hint {
+  position: absolute;
+  inset: 0 var(--space-2);
+  overflow: hidden;
+  color: var(--color-text-muted);
+  line-height: 26px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Beside comments that are about no stretch, which begin on the left. */
+.mc-lane-hint[data-beside] {
+  left: 42%;
+}
+
+.mc-stretch {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  box-sizing: border-box;
+  min-width: 2px;
+  overflow: hidden;
+  padding-inline: var(--space-1);
+  border: 1.5px solid var(--color-comment-active);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-comment-active) 18%, transparent);
+  color: var(--color-text);
+  line-height: 23px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.mc-mark {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px 0 3px;
+  overflow: hidden;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mc-mark:hover {
+  background: var(--color-surface-hover);
+}
+
+.mc-mark[data-kind='claude'] {
+  border-color: var(--color-claude);
+}
+
+.mc-mark[data-on] {
+  border-color: var(--color-comment-active);
+  box-shadow: inset 0 0 0 1px var(--color-comment-active);
+}
+
+.mc-mark[data-unread] {
+  font-weight: 600;
+}
+
+.mc-mark:focus-visible,
+.mc-ghost-open:focus-visible,
+.mc-suggested-words:focus-visible,
+.mc-thread-item:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.mc-mark .dc-avatar {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  font-size: 9px;
+}
+
+.mc-mark .dc-avatar svg {
+  width: 9px;
+  height: 9px;
+}
+
+.mc-mark-words {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-whole-marks {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.mc-whole-change {
+  position: absolute;
+  bottom: 1px;
+  height: 0;
+  border-bottom: 2px dashed var(--color-claude);
+}
+
+.mc-whole-dot {
+  position: absolute;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: var(--color-accent);
+  box-shadow: 0 0 0 1.5px var(--color-surface);
+}
+
+.mc-whole-dot[data-kind='claude'] {
+  background: var(--color-claude);
+}
+
+/* Where an element's bar would be instead. The bar itself keeps the presses. */
+.mc-ghost {
+  position: absolute;
+  inset-block: 2px;
+  z-index: 3;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 20px;
+  border: 1.5px dashed var(--color-claude);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-claude) 9%, transparent);
+  pointer-events: none;
+}
+
+.mc-ghost[data-was] {
+  border-color: var(--color-text-muted);
+  background: none;
+}
+
+.mc-ghost:not([data-still]) {
+  z-index: 4;
+}
+
+.mc-ghost[data-still] {
+  border-color: transparent;
+  background: none;
+}
+
+.mc-ghost-open {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  margin-left: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-claude);
+  color: var(--color-surface);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+/* Easier to hit than it looks. */
+.mc-ghost-open::after {
+  position: absolute;
+  inset: -4px;
+  content: '';
+}
+
+.mc-ghost-words {
+  overflow: hidden;
+  padding-inline: 4px;
+  border-radius: 3px;
+  background: var(--color-surface);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(.mc-ghost-words, .mc-suggestion-words) del {
+  color: var(--color-danger);
+}
+
+:is(.mc-ghost-words, .mc-suggestion-words, .mc-suggested-words) ins {
+  color: var(--color-success);
+  text-decoration: none;
+}
+
+div.mc-suggestion-words p {
+  margin: 0;
+  white-space: pre-line;
+}
+
+/* On the frame */
+
+.mc-rooms {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  min-height: 0;
+}
+
+/* Above each of the two is which one it is. */
+.mc-rooms:has(.mc-version) .mc-room {
+  padding-top: 34px;
+}
+
+.mc-outline[data-kind='comment'] {
+  border-color: var(--color-comment-active);
+  background: color-mix(in srgb, var(--color-comment-active) 12%, transparent);
+}
+
+/* A color over one of the two would look like a difference. */
+.mc-rooms:has(.mc-version) .mc-outline[data-kind='comment'] {
+  background: none;
+}
+
+/* It only holds the marks together. */
+.mc-frame-marks {
+  display: contents;
+}
+
+.mc-suggested-words {
+  position: absolute;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 4px;
+  padding: 2px var(--space-2);
+  overflow: hidden;
+  border: 1.5px dashed var(--color-claude);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--size-sm);
+  text-align: left;
+  cursor: pointer;
+}
+
+.mc-suggested-words > b {
+  flex: none;
+  color: var(--color-claude);
+}
+
+.mc-version {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 3;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  box-shadow: var(--shadow-sm);
+  color: var(--color-text);
+  font-size: var(--size-xs);
+  pointer-events: none;
+}
+
+/* Under the frame */
+
+.mc-preview {
+  grid-template-rows: minmax(0, 1fr);
+  grid-auto-rows: auto;
+}
+
+.mc-strip {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-3) var(--space-1);
+}
+
+.mc-strip .dc-review-bar {
+  position: static;
+  z-index: auto;
+  max-width: 100%;
+  box-shadow: var(--shadow-sm);
+  transform: none;
+  animation: none;
+}
+
+.mc-strip-waits {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+}
+
+@media (max-width: 859px) {
+  /* The number and the button say it. */
+  .mc-strip-word {
+    position: absolute;
+    overflow: hidden;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+  }
+}
+
+.mc-strip-waits .dc-suggestion-dot {
+  background: var(--color-claude);
+}
+
+/* Where there is little room, what waits goes before the name of the scene. */
+.mc-here:has(.mc-strip-waits) > :not(.mc-strip-waits, .mc-corner, .dc-icon-button) {
+  display: none;
+}
+
+.mc-strip-why {
+  display: flex;
+  gap: var(--space-2);
+  max-width: 44rem;
+  margin: 0;
+  font-size: var(--size-sm);
+  line-height: var(--leading-snug);
+}
+
+.mc-strip-why .dc-suggestion-dot {
+  flex: none;
+  margin-top: 0.4em;
+  background: var(--color-claude);
+}
+
+/* What no frame shows is read here. */
+.mc-strip-words {
+  display: grid;
+  gap: var(--space-1);
+  box-sizing: border-box;
+  max-width: 44rem;
+  max-height: min(8rem, 18vh);
+  padding: 0 var(--space-1);
+  overflow: hidden auto;
+  font-size: var(--size-sm);
+  line-height: var(--leading-snug);
+  scrollbar-width: thin;
+}
+
+.mc-strip-words > ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mc-strip-words:focus-visible {
+  border-radius: var(--radius-sm);
+  outline: 2px solid var(--color-focus);
+}
+
+.mc-seen {
+  display: contents;
+}
+
+.mc-why {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  min-height: 0;
+  padding: 0 var(--space-3) var(--space-1);
+}
+
+/* The picture keeps its height where there is little of it. */
+@media (max-height: 640px) and (min-width: 480px) and (min-height: 300px) {
+  .mc-preview:has(.mc-why[data-words]) {
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 32%);
+  }
+
+  .mc-preview:has(.mc-why[data-words]) > *,
+  .mc-preview:has(.mc-why[data-words]) .mc-strip {
+    grid-column: 1 / -1;
+  }
+
+  .mc-preview:has(.mc-why[data-words]) > .mc-rooms {
+    grid-area: 1 / 1;
+  }
+
+  .mc-preview .mc-why[data-words] {
+    grid-area: 1 / 2;
+    align-content: start;
+    justify-items: start;
+    overflow: hidden auto;
+    scrollbar-width: thin;
+    padding-block: var(--space-4) 0;
+  }
+
+  .mc-why .mc-strip-words {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* The page scrolls here, so nothing in it has to. */
+@media (max-width: 479px), (max-height: 299px) {
+  .mc-why .mc-strip-words {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* In the storyboard and the script */
+
+.mc-suggested {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0 var(--space-3);
+  font-size: var(--size-sm);
+}
+
+.mc-suggested > .dc-suggestion-dot {
+  background: var(--color-claude);
+}
+
+.mc-board-head > .mc-suggested,
+.mc-said-words > .mc-suggested {
+  padding-inline: var(--space-2);
+}
+
+@media (forced-colors: active) {
+  .mc-whole-dot {
+    background: Highlight;
+    forced-color-adjust: none;
+  }
+}
+
+/* On the right side */
+
+.mc-review {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3) var(--space-5);
+  font-size: var(--size-sm);
+}
+
+/* What comes in further down does not take the way out of the panel along. */
+.mc-review > .mc-panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-3)) 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+}
+
+.mc-review :is(.dc-thread, .mc-suggestion, .mc-review-part) {
+  scroll-margin-block: 52px var(--space-2);
+}
+
+.mc-review-tools {
+  display: flex;
+}
+
+.mc-review-part {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.mc-review h3 {
+  margin: 0;
+  font-size: var(--size-sm);
+  font-weight: 600;
+}
+
+.mc-review .dc-thread {
+  min-width: 0;
+  background: var(--color-surface-raised);
+  outline: none;
+}
+
+.mc-review .dc-thread:focus-visible {
+  outline: 2px solid var(--color-focus);
+}
+
+.mc-review .dc-comment-body {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.mc-thread-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  margin-bottom: var(--space-1);
+}
+
+.mc-thread-name {
+  flex: 1;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.mc-thread-name > b {
+  margin-right: var(--space-2);
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+.mc-thread-name > svg {
+  margin-right: 4px;
+  vertical-align: -2px;
+}
+
+.mc-about {
+  display: flex;
+  margin-bottom: var(--space-2);
+}
+
+.mc-about > .dc-mode-item {
+  flex: 1;
+}
+
+.mc-from-to {
+  display: grid;
+  grid-template-columns: auto 1fr auto 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  color: var(--color-text-muted);
+}
+
+.mc-thread-ask {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin-bottom: var(--space-3);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.mc-thread-ask p {
+  width: 100%;
+  margin: 0;
+}
+
+/* The tick box is on the line above the buttons, where the shared field shows its key. */
+.dc-thread-comments + .mc-write {
+  margin-top: var(--space-3);
+}
+
+.mc-write .dc-composer-keys {
+  display: none;
+}
+
+.mc-to-claude {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 24px;
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.mc-to-claude input {
+  margin: 0;
+  accent-color: var(--color-claude);
+}
+
+.dc-composer:not([data-open]) ~ .mc-to-claude {
+  display: none;
+}
+
+.mc-thread-item {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mc-thread-item:hover {
+  background: var(--color-surface-hover);
+}
+
+.mc-thread-item[data-unread] {
+  border-color: var(--color-claude);
+}
+
+.mc-thread-words {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.mc-thread-by {
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+}
+
+.mc-thread-by > strong {
+  margin-left: var(--space-2);
+  color: var(--color-claude);
+}
+
+.mc-suggestion {
+  min-width: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px dashed var(--color-claude);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-raised);
+}
+
+.mc-suggestion[data-on] {
+  border-style: solid;
+  box-shadow: var(--shadow-md);
+}
+
+.mc-suggestion > p,
+.mc-suggestion-says {
+  margin: 0 0 var(--space-1);
+  overflow-wrap: anywhere;
+}
+
+.mc-suggestion-says {
+  padding: 0;
+  color: var(--color-text-muted);
+  list-style: none;
+}
+
+.mc-suggestion footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.mc-suggestion footer > :first-child {
+  margin: 0 auto 0 calc(-1 * var(--space-2));
+}

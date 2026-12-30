@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "tracks": {
+    "ask": {
+      "enter": { "at": 0.2, "dur": 0.5, "preset": "rise" }
+    },
+    "line": {
+      "enter": { "at": 0.4, "dur": 0.8, "preset": "draw" }
+    },
+    "day-one": {
+      "enter": { "at": 0.6, "dur": 0.4, "preset": "fade" }
+    },
+    "day-fifteen": {
+      "enter": { "at": 0.6, "dur": 0.4, "preset": "fade" }
+    },
+    "access": {
+      "enter": { "at": 1, "dur": 0.4, "preset": "scale" },
+      "x": [[1.6, 1520], [3, 0]]
+    },
+    "when": {
+      "enter": { "at": 2.6, "dur": 0.6, "preset": "rise" }
+    }
+  }
+}

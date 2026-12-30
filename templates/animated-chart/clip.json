@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "title": "Sign-ups doubled in September",
+  "claim": "Evening lessons doubled sign-ups in September.",
+  "scenes": [
+    {
+      "id": "the-months",
+      "name": "The months",
+      "seconds": 6.5,
+      "words": "Sign-ups doubled in September.",
+      "picture": "A bar for each month, with September marked."
+    },
+    {
+      "id": "last-year",
+      "name": "Against last year",
+      "seconds": 6,
+      "words": "Last year they barely moved.",
+      "picture": "This year's bars shrink to last year's."
+    },
+    {
+      "id": "the-total",
+      "name": "The total",
+      "seconds": 5,
+      "words": "1,295 people have signed up.",
+      "picture": "One number, counting up."
+    }
+  ]
+}

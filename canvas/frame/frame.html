@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <!-- The canvas sends the same policy as a header, with the sandbox. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; media-src blob:; form-action 'none'"
+    />
+    <title>Preview</title>
+    <style id="fonts"></style>
+    <style id="letters"></style>
+    <style>
+      %CSS%
+    </style>
+    <style id="typing"></style>
+  </head>
+  <body>
+    <script>
+      %SCRIPT%
+    </script>
+  </body>
+</html>

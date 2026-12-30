@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "title": "From six days to one",
+  "claim": "Booking a follow-up visit takes one day, because five of eight steps are gone.",
+  "scenes": [
+    {
+      "id": "the-wait",
+      "name": "The wait",
+      "seconds": 5,
+      "words": "Booking a follow-up took six days.",
+      "picture": "Six days of a calendar, crossed off one by one."
+    },
+    {
+      "id": "before",
+      "name": "Before",
+      "seconds": 7,
+      "words": "It took eight steps.",
+      "picture": "Eight cards in two rows, each led to by a line."
+    },
+    {
+      "id": "the-change",
+      "name": "The change",
+      "seconds": 7,
+      "words": "We kept the three that matter.",
+      "picture": "Five cards fade, and the three that stay move into one row."
+    },
+    {
+      "id": "after",
+      "name": "After",
+      "seconds": 6,
+      "words": "Six days became one.",
+      "picture": "Two bars, one six times as long as the other."
+    },
+    {
+      "id": "the-ask",
+      "name": "The ask",
+      "seconds": 5,
+      "words": "Book before you leave.",
+      "picture": "The sentence, large."
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+name: Evals
+
+# Runs the eval suite against a Claude model, with the engine's tools mocked. It costs API credit, so
+# it runs by hand: when a new model ships, and before a release. CI checks the suite for free on
+# every pull request, in scripts/evals.test.mjs.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Model to test
+        required: true
+        default: claude-opus-5-6
+      tag:
+        description: Only the cases with this tag (smoke or full); empty runs every case
+        required: false
+        default: smoke
+      runs:
+        description: Runs of each case
+        required: false
+        default: '3'
+
+permissions:
+  contents: read
+
+jobs:
+  evals:
+    name: claude plugin eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node scripts/plugin.mjs evals
+      - name: Run the suite
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          MODEL: ${{ inputs.model }}
+          TAG: ${{ inputs.tag }}
+          RUNS: ${{ inputs.runs }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::Add an ANTHROPIC_API_KEY repository secret to run the suite."
+            exit 1
+          fi
+          npm install --global @anthropic-ai/claude-code@2.1.354
+          args=(--trust-plugin --scaffold --allow-tools Edit Write --model "$MODEL" --runs "$RUNS"
+            --threshold 0.8 --no-publish --max-cost-usd 25 --json out/eval-results.json)
+          if [ -n "$TAG" ]; then args+=(--tag "$TAG"); fi
+          mkdir -p out
+          claude plugin eval . "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-results
+          path: out/eval-results.json
+          if-no-files-found: ignore

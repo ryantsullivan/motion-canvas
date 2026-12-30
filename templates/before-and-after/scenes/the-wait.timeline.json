@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "tracks": {
+    "day": { "enter": { "at": 0.4, "dur": 0.4, "preset": "rise", "stagger": 0.08 } },
+    "cross": { "enter": { "at": 1.2, "dur": 0.25, "preset": "draw", "stagger": 0.25 } },
+    "title-end": { "enter": { "at": 2.6, "dur": 0.5, "preset": "rise" } }
+  }
+}

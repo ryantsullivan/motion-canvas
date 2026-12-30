@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "tracks": {
+    "sun": {
+      "y": [
+        [0, 330],
+        [2.4, 0, "out"]
+      ]
+    },
+    "water": { "enter": { "at": 0, "dur": 0.1, "preset": "cut" } },
+    "title": { "enter": { "at": 0.7, "dur": 0.8, "preset": "rise" } },
+    "title-end": { "enter": { "at": 0.95, "dur": 0.8, "preset": "rise" } },
+    "when": { "enter": { "at": 2, "dur": 0.6, "preset": "fade" } },
+    "where": { "enter": { "at": 2.25, "dur": 0.6, "preset": "fade" } }
+  }
+}

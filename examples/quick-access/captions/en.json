@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "cues": [
+    {"scene":"the-wait","at":0.2,"until":4,"text":"A new starter waits fifteen days for access."},
+    {"scene":"the-ask","at":0,"until":5,"text":"Ask for access before the first day."}
+  ]
+}

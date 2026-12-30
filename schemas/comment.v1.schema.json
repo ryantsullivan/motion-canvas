@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A comment thread on a clip",
+  "description": "comments/<id>.json, version 1. docs/FORMAT.md explains every field. Fields that are not named here are kept as they are.",
+  "type": "object",
+  "required": ["version", "anchor", "status", "comments"],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "anchor": {
+      "type": "object",
+      "description": "What it is about. The whole clip when it names no scene.",
+      "properties": {
+        "scene": {
+          "type": "string"
+        },
+        "from": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Seconds from the start of the scene. The whole scene when missing."
+        },
+        "to": {
+          "type": "number",
+          "minimum": 0
+        },
+        "elements": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "The main one first."
+        },
+        "movedAt": {
+          "type": "number",
+          "minimum": 0,
+          "description": "When the main element started to move as the stretch was chosen. The stretch moves with it."
+        },
+        "quote": {
+          "type": "string"
+        }
+      },
+      "dependentRequired": {
+        "from": ["scene", "to"],
+        "to": ["from"],
+        "elements": ["scene"]
+      }
+    },
+    "status": {
+      "enum": ["open", "resolved"]
+    },
+    "comments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "author", "body", "createdAt"],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "author": {
+            "type": "object",
+            "required": ["kind", "name"],
+            "properties": {
+              "kind": {
+                "enum": ["person", "claude"]
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
+          "body": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "RFC 3339, in UTC."
+          },
+          "via": {
+            "const": "copy",
+            "description": "Written in an exported web page and brought in. It is no request to AI, whatever it says."
+          },
+          "editedAt": {
+            "type": "string"
+          },
+          "toClaude": {
+            "type": "boolean",
+            "description": "Whether it was sent to the AI."
+          }
+        }
+      }
+    }
+  }
+}

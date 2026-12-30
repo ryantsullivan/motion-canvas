@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- Nothing is loaded from anywhere, so it plays offline and tells nobody that it was opened. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data: blob:; font-src data: blob:; connect-src data:; form-action 'none'"
+    />
+    <title>%TITLE%</title>
+    <style>
+      %CSS%
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script id="film" type="application/json">
+      %FILM%
+    </script>
+    <script>
+      %SCRIPT%
+    </script>
+  </body>
+</html>

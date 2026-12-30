@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "The captions of a clip in one language",
+  "description": "captions/<language>.json, version 1. docs/FORMAT.md explains every field. Fields that are not named here are kept as they are.",
+  "type": "object",
+  "required": ["version", "cues"],
+  "properties": {
+    "version": { "const": 1 },
+    "cues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["scene", "at", "until", "text"],
+        "properties": {
+          "scene": { "type": "string", "description": "The id of the scene it is in." },
+          "at": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Seconds from the start of the scene."
+          },
+          "until": { "type": "number", "exclusiveMinimum": 0 },
+          "text": { "type": "string", "description": "What is said. A line break starts a line." },
+          "check": {
+            "type": "boolean",
+            "description": "AI or a speech model wrote it, and nobody has looked at it yet."
+          }
+        }
+      }
+    }
+  }
+}

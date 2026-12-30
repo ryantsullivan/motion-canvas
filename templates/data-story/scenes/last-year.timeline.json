@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "tracks": {
+    "passengers": { "enter": { "at": 0.1, "dur": 1.6, "preset": "build" } },
+    "words": { "enter": { "at": 1, "dur": 0.5, "preset": "rise" } },
+    "wave": {
+      "x": [
+        [0, -120],
+        [5, 0, "linear"]
+      ]
+    }
+  }
+}

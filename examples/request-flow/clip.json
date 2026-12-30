@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "title": "Where a request waits",
+  "claim": "One approval takes most of the time.",
+  "brief": { "audience": "Team leads", "seconds": 18 },
+  "kit": "starter",
+  "template": { "id": "data-story", "madeUp": ["5c0b856b204d"] },
+  "scenes": [
+    {
+      "id": "the-steps",
+      "name": "The steps",
+      "seconds": 6,
+      "words": "Every request goes through three steps",
+      "picture": "The steps as a diagram that draws itself, then the camera on the approval"
+    },
+    {
+      "id": "the-days",
+      "name": "The days",
+      "seconds": 7,
+      "words": "The approval takes 9 of 15 days",
+      "picture": "Days for each step as bars, which then change to the days in the trial"
+    },
+    {
+      "id": "the-saving",
+      "name": "The saving",
+      "seconds": 5,
+      "begins": { "with": "circle", "seconds": 0.6, "x": 1690, "y": 165 },
+      "words": "11 days sooner",
+      "picture": "The number, counting up"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "tracks": {
+    "number": {
+      "enter": { "at": 0.2, "dur": 0.5, "preset": "rise" },
+      "--days": [[0.4, 0], [2.2, 15, "out"]]
+    },
+    "sentence": {
+      "enter": { "at": 0.6, "dur": 0.6, "preset": "rise" }
+    },
+    "day": {
+      "enter": { "at": 0.4, "dur": 0.35, "preset": "scale", "stagger": 0.12 }
+    }
+  }
+}

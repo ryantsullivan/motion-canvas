@@ -1,0 +1,310 @@
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+}
+
+main {
+  display: grid;
+  height: 100%;
+  grid-template: 'stage' minmax(0, 1fr) 'bar' auto / minmax(0, 1fr);
+}
+
+main[data-editing] {
+  grid-template: 'stage editor' minmax(0, 1fr) 'bar editor' auto / minmax(0, 1fr) 22rem;
+}
+
+.stage {
+  display: grid;
+  place-items: center;
+  grid-area: stage;
+  margin: var(--space-4) var(--space-4) 0;
+  container-type: size;
+}
+
+.frame {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--shape));
+  overflow: hidden;
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  container-type: size;
+}
+
+/* All of it shows in a frame of another shape, or it fills that. */
+.picture {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100cqw, 100cqh * var(--own));
+  overflow: hidden;
+  aspect-ratio: var(--own);
+  transform: translate(-50%, -50%);
+}
+
+.picture[data-fill] {
+  width: max(100cqw, 100cqh * var(--own));
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+}
+
+.scene[data-shown] {
+  visibility: visible;
+}
+
+.scene > div,
+.scene > div > div {
+  height: 100%;
+}
+
+/* Hidden parts of a scene stay hidden, whatever scene shows. */
+.scene svg:first-child:not(svg svg) {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.wrong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: var(--space-5);
+  background: var(--color-surface);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  grid-area: bar;
+  padding: var(--space-2) var(--space-4);
+}
+
+.bar button {
+  width: 36px;
+  height: 36px;
+}
+
+.time {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.time > span,
+.hint {
+  color: var(--color-text-muted);
+}
+
+.bar > input {
+  flex: 1;
+  min-width: 4rem;
+  height: 32px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(
+      to right,
+      var(--color-accent) var(--done),
+      var(--color-border-strong) var(--done)
+    )
+    center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+
+.bar > input::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  appearance: none;
+  background: var(--color-accent);
+}
+
+.bar > input::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--color-accent);
+}
+
+/* Colors chosen by the person take away the background that the line is drawn with. */
+@media (forced-colors: active) {
+  .bar > input {
+    forced-color-adjust: none;
+    background-image: linear-gradient(to right, Highlight var(--done), CanvasText var(--done));
+  }
+
+  .bar > input::-webkit-slider-thumb {
+    background: Highlight;
+  }
+
+  .bar > input::-moz-range-thumb {
+    background: Highlight;
+  }
+}
+
+.editor {
+  display: grid;
+  grid-area: editor;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  border-left: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.editor > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-3) var(--space-4);
+}
+
+.editor h1,
+.editor h2 {
+  margin: 0;
+  font-size: var(--size-md);
+  font-weight: 600;
+}
+
+.editor h2 {
+  font-size: var(--size-sm);
+}
+
+.fields {
+  display: grid;
+  align-content: start;
+  gap: var(--space-5);
+  padding: var(--space-1) var(--space-4) var(--space-4);
+  overflow-y: auto;
+}
+
+.fields > section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.fields .dc-property {
+  grid-template-columns: minmax(0, 1fr) 6rem;
+}
+
+.mc-number {
+  position: relative;
+  display: block;
+}
+
+.mc-number > input {
+  padding-right: var(--space-5);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-number > span {
+  position: absolute;
+  inset-block: 0;
+  right: var(--space-2);
+  display: grid;
+  place-items: center;
+  color: var(--color-text-muted);
+  font-size: var(--size-xs);
+  pointer-events: none;
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--size-sm);
+}
+
+.editor > footer {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-top: 1px solid var(--color-border);
+}
+
+.editor > footer > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.fields > form,
+.fields > form > label {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--size-sm);
+}
+
+.fields > form > button {
+  justify-self: start;
+}
+
+.fields textarea {
+  padding: var(--space-2);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: inherit;
+  font: inherit;
+  /* It grows with what is typed. */
+  field-sizing: content;
+  min-height: 4.8em;
+  max-height: 40vh;
+  resize: none;
+}
+
+.remarks {
+  display: grid;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  font-size: var(--size-sm);
+  list-style: none;
+}
+
+.remarks > li > div {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.remarks > li > div > :last-child {
+  margin-left: auto;
+}
+
+.remarks p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.moment {
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+/* A narrow window has the film above and the changes below it. */
+@media (max-width: 760px) {
+  main[data-editing] {
+    grid-template: 'stage' minmax(0, 2fr) 'bar' auto 'editor' minmax(0, 3fr) / minmax(0, 1fr);
+  }
+
+  .editor {
+    border-top: 1px solid var(--color-border);
+    border-left: 0;
+  }
+}

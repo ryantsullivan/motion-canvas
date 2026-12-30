@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "tracks": {
+    "total": { "enter": { "at": 0.1, "dur": 1.5, "preset": "build" } },
+    "words": { "enter": { "at": 0.9, "dur": 0.5, "preset": "rise" } },
+    "name": { "enter": { "at": 1.8, "dur": 0.5, "preset": "fade" } }
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "tracks": {
+    "title": {
+      "enter": {
+        "at": 0.2,
+        "dur": 0.5,
+        "preset": "rise"
+      }
+    },
+    "was": {
+      "enter": {
+        "at": 0.4,
+        "dur": 0.5,
+        "preset": "fade"
+      }
+    }
+  }
+}

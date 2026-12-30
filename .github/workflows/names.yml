@@ -1,0 +1,47 @@
+name: Names
+
+# Fails when a name that must stay out of this repo appears in a file, a commit message, a branch
+# name or a pull request's text. The list is the secret FORBIDDEN_TERMS, which a pull request from
+# a fork does not get: check one of those before it is merged. It
+# runs again when a pull request's title or description is edited.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: [main]
+
+concurrency:
+  # Each push to main is read on its own, so none may take the place of another.
+  group: names-${{ github.event_name == 'push' && github.sha || github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  names:
+    name: No company, brand or environment names
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    env:
+      FORBIDDEN_TERMS: ${{ secrets.FORBIDDEN_TERMS }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tracked files
+        run: node scripts/check-names.mjs
+      - name: Commit messages, branch name and pull request text
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          {
+            if git cat-file -e "$BASE^{commit}" 2>/dev/null; then git log --format=%B "$BASE..HEAD"; fi
+            printf '%s\n%s\n%s\n' "$BRANCH" "$TITLE" "$BODY"
+          } | node scripts/check-names.mjs --stdin

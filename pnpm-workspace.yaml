@@ -1,0 +1,5 @@
+packages:
+  - canvas
+  - vendor/canvas-design
+onlyBuiltDependencies:
+  - esbuild

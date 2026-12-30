@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "engine": {
+      "command": "${CLAUDE_PLUGIN_ROOT}/scripts/motion-canvas-engine",
+      "args": [],
+      "env": {
+        "MOTION_CANVAS_ROOT": "${CLAUDE_PROJECT_DIR}"
+      }
+    }
+  }
+}

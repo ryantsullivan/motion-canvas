@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "title": "The autumn sessions",
+  "claim": "The autumn sessions start on 14 October.",
+  "theme": "dark",
+  "scenes": [
+    {
+      "id": "opening",
+      "name": "Opening title",
+      "seconds": 5,
+      "words": "The autumn sessions.",
+      "picture": "A low sun rises behind the title."
+    },
+    {
+      "id": "part-one",
+      "name": "Part one",
+      "seconds": 3.5,
+      "words": "Small rooms, loud ideas.",
+      "picture": "A large number, and the name of the part."
+    },
+    {
+      "id": "closing",
+      "name": "Closing",
+      "seconds": 4.5,
+      "words": "See you in October.",
+      "picture": "The sun goes down behind the last words."
+    }
+  ]
+}

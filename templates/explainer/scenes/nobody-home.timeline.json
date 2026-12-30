@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "tracks": {
+    "house": { "enter": { "at": 0.15, "dur": 0.45, "preset": "grow-up", "stagger": 0.07 } },
+    "title": { "enter": { "at": 0.4, "dur": 0.5, "preset": "rise" } },
+    "title-end": { "enter": { "at": 1.5, "dur": 0.5, "preset": "rise" } },
+    "parcel": { "enter": { "at": 1.9, "dur": 0.5, "preset": "fade", "stagger": 0.3 } },
+    "source": { "enter": { "at": 3.1, "dur": 0.5, "preset": "fade" } }
+  }
+}

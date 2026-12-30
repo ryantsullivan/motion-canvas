@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "tracks": {
+    "steps": { "enter": { "at": 0.5, "dur": 0.5, "preset": "build", "stagger": 1.2 } }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "reason": "The title lands before the second line starts.",
+  "createdAt": "2026-12-23T09:00:50.000Z",
+  "thread": "t-early",
+  "changes": [
+    {
+      "in": "tracks",
+      "key": "the-change/was",
+      "before": {
+        "enter": {
+          "at": 0.4,
+          "dur": 0.5,
+          "preset": "fade"
+        }
+      },
+      "after": {
+        "enter": {
+          "at": 1.2,
+          "dur": 0.5,
+          "preset": "fade"
+        }
+      }
+    }
+  ]
+}

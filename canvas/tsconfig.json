@@ -1,0 +1,23 @@
+{
+  "extends": "../vendor/canvas-design/tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node", "vite/client"],
+    "allowImportingTsExtensions": true,
+    "allowJs": true
+  },
+  "include": [
+    "src",
+    "frame",
+    "player",
+    "one-file.ts",
+    "vite.player.config.ts",
+    "charts",
+    "test",
+    "e2e",
+    "readme/*.ts",
+    "vite.config.ts",
+    "vite.frame.config.ts",
+    "vite.charts.config.ts",
+    "playwright.config.ts"
+  ]
+}

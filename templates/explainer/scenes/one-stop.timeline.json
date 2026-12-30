@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "tracks": {
+    "title": { "enter": { "at": 0.1, "dur": 0.5, "preset": "rise" } },
+    "map": { "enter": { "at": 0.4, "dur": 0.4, "preset": "fade" } },
+    "long-words": { "enter": { "at": 0.6, "dur": 0.4, "preset": "fade" } },
+    "long-route": { "enter": { "at": 0.8, "dur": 2.6, "preset": "draw", "ease": "linear" } },
+    "stop": { "enter": { "at": 0.8, "dur": 0.2, "preset": "scale", "stagger": 0.08 } },
+    "map-2": { "enter": { "at": 3.4, "dur": 0.4, "preset": "fade" } },
+    "short-words": { "enter": { "at": 3.6, "dur": 0.4, "preset": "fade" } },
+    "short-route": { "enter": { "at": 3.8, "dur": 0.6, "preset": "draw" } },
+    "locker": { "enter": { "at": 4.3, "dur": 0.4, "preset": "scale" } }
+  }
+}

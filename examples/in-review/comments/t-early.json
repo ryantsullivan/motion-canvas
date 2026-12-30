@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "anchor": {
+    "scene": "the-change",
+    "from": 0.4,
+    "to": 1.4,
+    "elements": [
+      "was"
+    ],
+    "movedAt": 0.4,
+    "quote": "It used to take fifteen"
+  },
+  "status": "open",
+  "comments": [
+    {
+      "id": "c-1",
+      "author": {
+        "kind": "person",
+        "name": "Ada"
+      },
+      "body": "This comes too early. Let the title land first.",
+      "createdAt": "2026-12-23T09:00:00.000Z",
+      "toClaude": true
+    },
+    {
+      "id": "c-2",
+      "author": {
+        "kind": "claude",
+        "name": "AI"
+      },
+      "body": "I suggest that it waits until 1.2 s, half a second after the title has landed.",
+      "createdAt": "2026-12-23T09:01:00.000Z"
+    },
+    {
+      "id": "c-3",
+      "author": {
+        "kind": "person",
+        "name": "Ada"
+      },
+      "body": "@ai Does it still leave time to read the number?",
+      "createdAt": "2026-12-23T09:04:00.000Z"
+    }
+  ]
+}

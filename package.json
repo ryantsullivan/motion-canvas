@@ -1,0 +1,34 @@
+{
+  "name": "motion-canvas-workspace",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint . --max-warnings 0",
+    "licences": "node scripts/check-licences.mjs",
+    "schemas": "node scripts/check-schemas.mjs",
+    "typecheck": "pnpm -r --filter \"!@canvas/design\" --if-present run typecheck",
+    "test": "node --test scripts/*.test.mjs && pnpm -r --filter \"!@canvas/design\" --if-present run test",
+    "build": "pnpm -r --filter \"!@canvas/design\" --if-present run build",
+    "test:e2e": "pnpm -r --filter \"!@canvas/design\" --if-present run test:e2e",
+    "pictures": "pnpm -C canvas pictures",
+    "check": "pnpm format:check && pnpm lint && pnpm schemas && pnpm typecheck && pnpm test",
+    "design:sync": "node scripts/design-sync.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "ajv": "8.17.1",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.76.0"
+  }
+}

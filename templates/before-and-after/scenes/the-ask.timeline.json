@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "tracks": {
+    "ask": { "enter": { "at": 0.1, "dur": 0.6, "preset": "rise" } },
+    "ask-end": { "enter": { "at": 0.9, "dur": 0.6, "preset": "rise" } },
+    "where": { "enter": { "at": 2, "dur": 0.5, "preset": "fade" } }
+  }
+}

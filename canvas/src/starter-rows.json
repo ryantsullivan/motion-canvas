@@ -1,0 +1,6 @@
+{
+  "months": "month,amount\nJanuary,12\nFebruary,18\nMarch,15\nApril,24\n",
+  "parts": "part,share\nFirst,45\nSecond,30\nThird,25\n",
+  "steps": "step,change\nBefore,40\nAdded,18\nLost,-9\n",
+  "number": "what,amount\nNumber,100\n"
+}

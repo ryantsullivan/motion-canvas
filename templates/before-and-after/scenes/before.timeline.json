@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "tracks": {
+    "title": { "enter": { "at": 0.1, "dur": 0.5, "preset": "rise" } },
+    "card": { "enter": { "at": 0.6, "dur": 0.4, "preset": "rise", "stagger": 0.4 } },
+    "line": { "enter": { "at": 0.85, "dur": 0.3, "preset": "draw", "stagger": 0.4 } }
+  }
+}

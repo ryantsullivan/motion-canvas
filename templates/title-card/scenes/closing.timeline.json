@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "tracks": {
+    "sun": {
+      "y": [
+        [0, -240],
+        [1.6, 0, "in-out"]
+      ]
+    },
+    "goodbye": { "enter": { "at": 1.2, "dur": 0.6, "preset": "rise" } },
+    "address": { "enter": { "at": 1.7, "dur": 0.5, "preset": "fade" } }
+  }
+}

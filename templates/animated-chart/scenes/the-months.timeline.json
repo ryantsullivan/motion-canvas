@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "tracks": {
+    "measure": { "enter": { "at": 0.4, "dur": 0.5, "preset": "fade" } },
+    "sign-ups": { "enter": { "at": 0.8, "dur": 0.7, "preset": "build", "stagger": 0.35 } }
+  }
+}

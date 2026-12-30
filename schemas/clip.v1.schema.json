@@ -1,0 +1,354 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "A clip",
+  "description": "clip.json, version 1. docs/FORMAT.md explains every field. Fields that are not named here are kept as they are.",
+  "type": "object",
+  "required": ["version", "title", "scenes"],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "title": {
+      "type": "string"
+    },
+    "claim": {
+      "type": "string",
+      "description": "The one thing the clip says, in a sentence."
+    },
+    "brief": {
+      "type": "object",
+      "properties": {
+        "audience": {
+          "type": "string",
+          "description": "Who watches."
+        },
+        "place": {
+          "type": "string",
+          "description": "Where it plays."
+        },
+        "seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "How long it should be."
+        }
+      }
+    },
+    "kit": {
+      "type": "string",
+      "default": "starter"
+    },
+    "template": {
+      "type": "object",
+      "required": ["id"],
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "The template the clip started from."
+        },
+        "madeUp": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The versions of the words, drawings and rows that the template made up."
+        }
+      }
+    },
+    "captionLook": {
+      "type": "object",
+      "description": "How the captions look in the picture.",
+      "properties": {
+        "size": { "enum": ["small", "normal", "large"], "default": "normal" },
+        "place": { "enum": ["bottom", "middle", "top"], "default": "bottom" },
+        "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "default": "#ffffff" },
+        "behind": { "enum": ["outline", "band", "none"], "default": "outline" }
+      }
+    },
+    "knownNumbers": {
+      "type": "array",
+      "description": "Numbers in the clip that the person says are right though no row in `data/` has them, as they are written.",
+      "items": { "type": "string" }
+    },
+    "theme": {
+      "enum": ["light", "dark"],
+      "default": "light"
+    },
+    "colors": {
+      "type": "object",
+      "description": "Colors of its own, by name in camel case, for a clip without a brand kit. From `canvas`, `text` and `accent` the kit's other names follow.",
+      "maxProperties": 48,
+      "propertyNames": { "pattern": "^[a-z][a-zA-Z0-9]{0,31}$" },
+      "additionalProperties": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" }
+    },
+    "size": {
+      "type": "object",
+      "required": ["width", "height"],
+      "properties": {
+        "width": {
+          "$ref": "#/$defs/side"
+        },
+        "height": {
+          "$ref": "#/$defs/side"
+        }
+      }
+    },
+    "fps": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 120,
+      "default": 30
+    },
+    "mode": {
+      "enum": ["auto", "suggest", "direct"],
+      "default": "auto",
+      "description": "How AI's edits land."
+    },
+    "touched": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether a person has changed the clip on the canvas. AI then suggests in the auto mode."
+    },
+    "scenes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/scene"
+      },
+      "description": "In the order they play."
+    },
+    "audio": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/cue"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "side": {
+      "type": "integer",
+      "minimum": 16,
+      "maximum": 7680,
+      "multipleOf": 2
+    },
+    "scene": {
+      "type": "object",
+      "required": ["id", "name", "seconds"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "type": "string"
+        },
+        "seconds": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 3600
+        },
+        "words": {
+          "type": "string"
+        },
+        "picture": {
+          "type": "string"
+        },
+        "hidden": {
+          "type": "boolean",
+          "default": false
+        },
+        "begins": {
+          "type": "object",
+          "description": "How it takes over from the scene before. A cut when missing.",
+          "required": ["with", "seconds"],
+          "properties": {
+            "with": { "enum": ["fade", "slide", "wipe", "circle"] },
+            "seconds": { "type": "number", "minimum": 0.1, "maximum": 3 },
+            "x": {
+              "type": "number",
+              "description": "Where a circle opens, in the pixels of the clip. Its middle when missing."
+            },
+            "y": { "type": "number" }
+          }
+        },
+        "merged": {
+          "type": "array",
+          "description": "The scenes that were merged into this one, and when each begins in it. Comments on them are found by it.",
+          "items": {
+            "type": "object",
+            "required": ["id", "at"],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/id"
+              },
+              "at": {
+                "type": "number",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "cue": {
+      "type": "object",
+      "required": ["id", "kind"],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "kind": {
+          "enum": ["music", "effect", "narration", "media"],
+          "description": "media is the sound of a video or another recording."
+        },
+        "muted": {
+          "type": "boolean",
+          "default": false
+        },
+        "scene": {
+          "$ref": "#/$defs/id",
+          "description": "The scene that at counts from. The start of the clip when missing."
+        },
+        "element": {
+          "type": "string",
+          "description": "The element of that scene that at counts from."
+        },
+        "event": {
+          "enum": ["enter", "landed", "exit", "gone"],
+          "default": "landed",
+          "description": "What happens to the element: it starts to arrive, has arrived, starts to leave or has left."
+        },
+        "at": {
+          "type": "number",
+          "minimum": -60,
+          "maximum": 3600,
+          "description": "When it starts, in seconds.",
+          "default": 0
+        },
+        "seconds": {
+          "type": "number",
+          "minimum": 0.001,
+          "maximum": 3600,
+          "description": "How long it sounds."
+        },
+        "gain": {
+          "type": "number",
+          "minimum": -60,
+          "maximum": 12,
+          "description": "Decibels louder or softer than its kind usually is.",
+          "default": 0
+        },
+        "fadeIn": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "Seconds."
+        },
+        "fadeOut": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "Seconds."
+        },
+        "duck": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 60,
+          "description": "Decibels that music or media goes down while someone speaks."
+        },
+        "preset": {
+          "type": "string",
+          "description": "Which music or which effect."
+        },
+        "tempo": {
+          "type": "number",
+          "minimum": 40,
+          "maximum": 220,
+          "description": "Beats a minute."
+        },
+        "key": {
+          "type": "string",
+          "pattern": "^[A-G][#b♯♭]?\\s*(major|minor|m)?$",
+          "description": "Such as C, F# or A minor."
+        },
+        "seed": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 0,
+          "description": "Another number is another tune in the same style."
+        },
+        "src": {
+          "type": "string",
+          "description": "The file of a recording, by its path in the clip's folder."
+        },
+        "in": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3600,
+          "description": "Where in the file it starts, in seconds.",
+          "default": 0
+        },
+        "out": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 3600,
+          "description": "Where in the file it ends, in seconds."
+        },
+        "generated": {
+          "type": "boolean",
+          "description": "An AI voice says it, which the picture then tells."
+        }
+      },
+      "description": "One sound. A recording has a src; music and effects are made from code.",
+      "dependentRequired": {
+        "element": ["scene"]
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": ["music"]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "preset": {
+                "enum": ["warm", "bright", "calm", "drive"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": ["effect"]
+              }
+            }
+          },
+          "then": {
+            "required": ["preset"],
+            "properties": {
+              "preset": {
+                "enum": ["tick", "pop", "chime", "thud", "whoosh", "rise"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "enum": ["narration", "media"]
+              }
+            }
+          },
+          "then": {
+            "required": ["src"]
+          }
+        }
+      ]
+    }
+  }
+}

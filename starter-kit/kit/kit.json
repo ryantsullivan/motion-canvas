@@ -1,0 +1,40 @@
+{
+  "canvasKit": 1,
+  "id": "starter",
+  "label": "Starter",
+  "version": "0.1.0",
+  "description": "A calm, neutral look: cool greys, one blue accent, Geist for most words and Source Serif 4 for reading.",
+  "tokens": {
+    "light": "tokens/light.json",
+    "dark": "tokens/dark.json",
+    "base": "tokens/base.json"
+  },
+  "fonts": [
+    { "family": "Geist", "file": "fonts/geist.woff2", "weight": "100 900", "style": "normal" },
+    {
+      "family": "Geist",
+      "file": "fonts/geist-italic.woff2",
+      "weight": "100 900",
+      "style": "italic"
+    },
+    {
+      "family": "Geist Mono",
+      "file": "fonts/geist-mono.woff2",
+      "weight": "100 900",
+      "style": "normal"
+    },
+    {
+      "family": "Source Serif 4",
+      "file": "fonts/source-serif-4.woff2",
+      "weight": "200 900",
+      "style": "normal"
+    },
+    {
+      "family": "Source Serif 4",
+      "file": "fonts/source-serif-4-italic.woff2",
+      "weight": "200 900",
+      "style": "italic"
+    }
+  ],
+  "logo": "logo.svg"
+}

@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "tracks": {
+    "ask": { "enter": { "at": 0.1, "dur": 0.6, "preset": "rise" } },
+    "first-boat": { "enter": { "at": 0.2, "dur": 0.5, "preset": "fade" } },
+    "ask-end": { "enter": { "at": 1.4, "dur": 0.6, "preset": "rise" } },
+    "second-boat": {
+      "x": [
+        [1, -1200],
+        [3, 0, "out"]
+      ]
+    },
+    "wave": {
+      "x": [
+        [0, -120],
+        [6, 0, "linear"]
+      ]
+    },
+    "name": { "enter": { "at": 2.8, "dur": 0.5, "preset": "fade" } }
+  }
+}

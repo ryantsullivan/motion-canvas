@@ -1,0 +1,2826 @@
+/* The canvas of a clip: scenes on the left, the preview in the middle, what is picked on the right, and
+   the timeline under all three. Colours, sizes and spaces come from the design system's tokens. */
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  overflow: hidden;
+}
+
+.dc-page-menu,
+.dc-shell {
+  height: 100%;
+}
+
+.dc-shell {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  /* A stronger red than an error has, which in the dark is close to the color of Claude. */
+  --mc-playhead: color-mix(in srgb, var(--color-danger) 45%, #f0303a);
+  --mc-label: 148px;
+}
+
+.dc-topbar {
+  position: relative;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mc-main {
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  outline: none;
+}
+
+.mc-body {
+  position: relative;
+  display: flex;
+  min-height: 0;
+}
+
+.mc-left,
+.mc-right {
+  flex: none;
+  overflow: hidden auto;
+  background: var(--color-surface);
+  outline: none;
+  scrollbar-width: thin;
+}
+
+/* What hangs over the edge of the frame goes under them, such as the way that something moves along. */
+:is(.mc-left, .mc-right) {
+  position: relative;
+  z-index: 2;
+}
+
+.mc-left {
+  width: 208px;
+  border-right: 1px solid var(--color-border);
+}
+
+.mc-right {
+  width: 272px;
+  border-left: 1px solid var(--color-border);
+}
+
+:is(.mc-left, .mc-right)[data-over] {
+  position: absolute;
+  inset-block: 0;
+  z-index: 12;
+  box-shadow: var(--shadow-lg);
+}
+
+.mc-left[data-over] {
+  left: 0;
+}
+
+.mc-right[data-over] {
+  right: 0;
+}
+
+.mc-beat-picture {
+  position: relative;
+}
+
+.mc-beat-picture > .dc-button {
+  position: absolute;
+  bottom: var(--space-2);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  white-space: nowrap;
+}
+
+.mc-over-close {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-3);
+  z-index: 1;
+}
+
+.mc-right[data-over] :is(.mc-properties > .mc-panel-head, .mc-properties header) {
+  padding-right: 36px;
+}
+
+.mc-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 11;
+}
+
+.mc-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 28px;
+}
+
+.mc-panel-head h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--size-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+  line-height: var(--leading-snug);
+}
+
+/* Only for a screen reader. */
+.mc-spoken {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Scenes */
+
+.mc-scenes > .mc-panel-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  background: var(--color-surface);
+}
+
+/* A scene that comes into sight stands clear of the heading, which stays. */
+.mc-scenes .mc-scene {
+  scroll-margin-top: 48px;
+}
+
+.mc-scene-list {
+  display: grid;
+  gap: var(--space-1);
+  padding: 0 var(--space-2) var(--space-3);
+}
+
+.mc-scene {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1rem minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) var(--space-1) var(--space-1);
+  border-radius: var(--radius-md);
+  color: var(--color-text-muted);
+  cursor: default;
+  font-size: var(--size-xs);
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.mc-scene:hover {
+  background: var(--color-surface-hover);
+}
+
+.mc-scene[aria-selected='true'] {
+  background: var(--color-accent-soft);
+  color: var(--color-text);
+}
+
+.mc-scene:focus-visible,
+.mc-line-label:focus-visible,
+.mc-overlay:focus-visible,
+.mc-ruler .mc-line-track:focus-visible,
+.mc-key:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+.mc-scene-number {
+  align-self: start;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-scene .mc-card {
+  grid-column: 2 / -1;
+}
+
+.mc-scene > :is(.mc-scene-name, input) {
+  grid-column: 2;
+}
+
+.mc-scene > input {
+  grid-column-end: -1;
+}
+
+.mc-scene > input + .mc-scene-length {
+  display: none;
+}
+
+.mc-scene-name {
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-scene-length {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-scene[data-hidden] .mc-card {
+  opacity: 0.4;
+}
+
+.mc-scene[data-moved] {
+  opacity: 0.5;
+}
+
+.mc-scene:is([data-before], [data-after])::before {
+  position: absolute;
+  inset-inline: 0;
+  top: -3px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-accent);
+  content: '';
+}
+
+.mc-scene[data-after]::before {
+  top: auto;
+  bottom: -3px;
+}
+
+.mc-card {
+  display: grid;
+  place-items: center;
+  max-height: 200px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-sunken);
+  color: var(--color-text-faint);
+}
+
+.mc-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mc-scene[data-claude] .mc-card {
+  border-color: var(--color-claude);
+  box-shadow: 0 0 0 1px var(--color-claude);
+}
+
+/* Preview */
+
+.mc-preview {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  min-width: 0;
+  outline: none;
+}
+
+.mc-preview:fullscreen {
+  background: #000;
+  color: #fff;
+}
+
+.mc-preview:fullscreen :is(.mc-overlay, .mc-corner, .mc-here) {
+  visibility: hidden;
+}
+
+/* Its page would keep the moves of the pointer to itself. */
+.mc-preview:fullscreen .mc-frame-page {
+  pointer-events: none;
+}
+
+.mc-preview:fullscreen .mc-room {
+  padding: 0;
+}
+
+/* The timeline is out of sight then, so this line stands in for it. */
+.mc-seek {
+  display: none;
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 24px;
+  margin: 0;
+  accent-color: #fff;
+  cursor: pointer;
+}
+
+.mc-preview:fullscreen .mc-seek {
+  display: block;
+}
+
+/* Its controls are there when the pointer moves or the keys are on one, and nothing is in the way after. */
+.mc-preview:fullscreen .mc-transport {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  pointer-events: auto;
+  padding-top: var(--space-5);
+  /* What it plays on is black in both themes, and the clip shows through. */
+  --color-text: #fff;
+  --color-text-muted: rgb(255 255 255 / 84%);
+  --color-surface-hover: rgb(255 255 255 / 18%);
+  --color-surface-active: rgb(255 255 255 / 26%);
+  --color-focus: #fff;
+  background: linear-gradient(transparent, rgb(0 0 0 / 72%) 40%);
+  color: var(--color-text-muted);
+  transition: opacity var(--duration-base) var(--easing-standard);
+}
+
+.mc-preview:fullscreen:not([data-awake]) .mc-transport:not(:has(:focus-visible)) {
+  opacity: 0;
+}
+
+.mc-preview:fullscreen:not([data-awake]) {
+  cursor: none;
+}
+
+.mc-room {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  padding: var(--space-4) var(--space-4) var(--space-2);
+  container-type: size;
+}
+
+.mc-frame {
+  position: relative;
+  width: min(100cqw, 100cqh * var(--shape));
+  aspect-ratio: var(--shape);
+  border-radius: 2px;
+  box-shadow: var(--shadow-md);
+}
+
+.mc-frame[data-claude] {
+  outline: 2px solid var(--color-claude);
+  outline-offset: 3px;
+}
+
+.mc-frame-page {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: inherit;
+}
+
+[data-dragging] .mc-frame-page {
+  pointer-events: none;
+}
+
+.mc-overlay {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  cursor: default;
+  touch-action: none;
+  user-select: none;
+}
+
+.mc-overlay[data-over] {
+  cursor: move;
+}
+
+.mc-net,
+.mc-guide,
+.mc-handles,
+.mc-pulled {
+  position: absolute;
+  pointer-events: none;
+}
+
+.mc-net {
+  box-sizing: border-box;
+  border: 1px solid var(--selection-mark, var(--color-accent));
+  background: color-mix(in srgb, var(--selection-mark, var(--color-accent)) 12%, transparent);
+}
+
+.mc-guide {
+  background: var(--guide-mark, #d6336c);
+}
+
+.mc-guide[data-way='down'] {
+  width: 1px;
+}
+
+.mc-guide[data-way='across'] {
+  height: 1px;
+}
+
+.mc-pulled {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.mc-pulled line {
+  stroke: var(--selection-mark, var(--color-accent));
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+
+.mc-handles {
+  inset: 0;
+}
+
+/* The part that shows is small, and the part that can be taken hold of is not. */
+.mc-way,
+.mc-way svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mc-way polyline {
+  fill: none;
+  stroke: var(--selection-mark, var(--color-accent));
+  stroke-width: 1.5px;
+  stroke-dasharray: 5 4;
+  vector-effect: non-scaling-stroke;
+}
+
+.mc-point {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  margin: -12px;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: move;
+}
+
+.mc-point::after {
+  content: '';
+  box-sizing: border-box;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--selection-mark, var(--color-accent));
+  background: #fff;
+  transform: rotate(45deg);
+}
+
+.mc-handle {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  margin: -10px;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.mc-handle::after {
+  content: '';
+  box-sizing: border-box;
+  width: 10px;
+  height: 10px;
+  border: 1.5px solid var(--selection-mark, var(--color-accent));
+  border-radius: 50%;
+  background: #fff;
+}
+
+.mc-handle[data-side='n'],
+.mc-handle[data-side='s'] {
+  cursor: ns-resize;
+}
+
+.mc-handle[data-side='e'],
+.mc-handle[data-side='w'] {
+  cursor: ew-resize;
+}
+
+.mc-handle[data-side='nw'],
+.mc-handle[data-side='se'] {
+  cursor: nwse-resize;
+}
+
+.mc-handle[data-side='ne'],
+.mc-handle[data-side='sw'] {
+  cursor: nesw-resize;
+}
+
+.mc-handle[data-side='end'] {
+  cursor: crosshair;
+}
+
+.mc-handle[data-side='n']::after,
+.mc-handle[data-side='s']::after {
+  width: 18px;
+  height: 7px;
+  border-radius: 4px;
+}
+
+.mc-handle[data-side='e']::after,
+.mc-handle[data-side='w']::after {
+  width: 7px;
+  height: 18px;
+  border-radius: 4px;
+}
+
+/* Beside something small, so that all of it can be seen. */
+.mc-handles[data-small] .mc-handle:is([data-side='nw'], [data-side='w'], [data-side='sw']) {
+  translate: -7px 0;
+}
+
+.mc-handles[data-small] .mc-handle:is([data-side='ne'], [data-side='e']) {
+  translate: 7px 0;
+}
+
+.mc-handles[data-small] .mc-handle[data-side='se'] {
+  translate: 7px 0;
+}
+
+.mc-turner {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: -11px;
+  border: 1px solid var(--color-border-strong, var(--color-border));
+  border-radius: 50%;
+  background: var(--color-surface-raised);
+  color: var(--color-text-muted);
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+
+.mc-turner:hover {
+  color: var(--color-text);
+}
+
+.mc-turner:active {
+  cursor: grabbing;
+}
+
+@media (pointer: coarse) {
+  .mc-turner {
+    width: 32px;
+    height: 32px;
+    margin: -16px;
+  }
+
+  .mc-handle {
+    width: 36px;
+    height: 36px;
+    margin: -18px;
+  }
+}
+
+.mc-size {
+  position: absolute;
+  margin-top: 12px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--selection-mark, var(--color-accent));
+  color: #fff;
+  font-size: var(--size-xs);
+  font-variant-numeric: tabular-nums;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+.mc-outline {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px solid var(--selection-mark, var(--color-accent));
+  border-radius: 1px;
+  pointer-events: none;
+}
+
+.mc-outline[data-kind='hover'] {
+  opacity: 0.6;
+  border-width: 1px;
+}
+
+.mc-outline[data-kind='claude'] {
+  border-color: var(--color-claude);
+  border-width: 2px;
+  background: color-mix(in srgb, var(--color-claude) 12%, transparent);
+  animation: mc-mark 2.6s var(--easing-standard) forwards;
+}
+
+@keyframes mc-mark {
+  70% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+.mc-beside {
+  position: absolute;
+  z-index: 5;
+  width: max-content;
+}
+
+.mc-beside[data-aside] {
+  opacity: 0.35;
+  pointer-events: none;
+}
+
+/* In the bar a color is its swatch, and its name is for a screen reader. */
+.mc-beside .dc-color-field {
+  width: auto;
+  gap: 2px;
+  padding: 0 6px;
+  border-color: transparent;
+  background: none;
+}
+
+.mc-beside .dc-color-field:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.mc-beside .dc-color-name {
+  display: none;
+}
+
+.mc-beside .mc-number {
+  width: 48px;
+}
+
+.mc-beside .mc-number input {
+  height: 30px;
+  padding: 0 4px;
+  text-align: center;
+}
+
+.mc-waiting,
+.mc-unbuilt {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-4);
+  overflow: auto;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+  text-align: center;
+}
+
+/* The ways to begin have the width they need, also over the sides of a narrow frame, as a tall clip has. */
+.mc-unbuilt {
+  container-type: size;
+  inset: 0 auto 0 50%;
+  width: max(100%, min(100cqw, 330px));
+  place-content: center stretch;
+  padding: var(--space-2) 0;
+  transform: translateX(-50%);
+  background: none;
+}
+
+/* Not the paper of the clip, which can be dark where the words are too. */
+.mc-frame:has(.mc-unbuilt) {
+  background: var(--color-surface) !important;
+}
+
+.mc-frame:has(.mc-unbuilt) .mc-frame-page {
+  visibility: hidden;
+}
+
+/* In a low one, as at 200%, only the ways themselves. */
+@container (max-height: 260px) {
+  .mc-unbuilt .dc-first-steps {
+    gap: var(--space-2);
+    padding: 0;
+  }
+
+  .mc-unbuilt :is(h2, p) {
+    display: none;
+  }
+}
+
+.mc-waiting {
+  animation: mc-late 0s 0.35s both;
+}
+
+@keyframes mc-late {
+  from {
+    visibility: hidden;
+  }
+
+  to {
+    visibility: visible;
+  }
+}
+
+.mc-problem {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-1) var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  font-size: var(--size-sm);
+}
+
+.mc-problem > svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--color-warning);
+}
+
+.mc-problem details {
+  margin-top: var(--space-1);
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+
+.mc-transport {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-1) var(--space-4) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+  font-variant-numeric: tabular-nums;
+  /* The handles of what hangs over the edge of the frame can be here. A button goes before them. */
+  pointer-events: none;
+}
+
+.mc-transport :is(button, input) {
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+}
+
+/* The names beside them are cut at the edge, and a ring around these would be too. */
+.mc-corner:focus-visible {
+  outline-offset: -2px;
+}
+
+.mc-now {
+  color: var(--color-text);
+  font-size: var(--size-md);
+  font-weight: 600;
+}
+
+.mc-time,
+.mc-here {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-here {
+  justify-content: flex-end;
+}
+
+.mc-here-name {
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+}
+
+.mc-buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.mc-play {
+  border-radius: var(--radius-full);
+  background: var(--color-surface-active);
+}
+
+/* Timeline */
+
+.mc-timeline {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+  /* What the rows of the sounds take is added, so that the elements keep their room. */
+  --mc-high: min(clamp(192px, 34vh, 364px), 112px + var(--mc-most, 9) * 26px);
+  height: min(calc(var(--mc-high) + var(--mc-sounds, 0) * 26px), max(96px, calc(100vh - 340px)));
+  border-top: 1px solid var(--color-border);
+  background: var(--color-surface);
+  font-size: var(--size-xs);
+  outline: none;
+  user-select: none;
+}
+
+.mc-timeline-edge {
+  position: absolute;
+  z-index: 6;
+  inset: -4px 0 auto;
+  height: 8px;
+  outline: none;
+  cursor: ns-resize;
+  touch-action: none;
+}
+
+.mc-timeline-edge:is(:hover, :focus-visible)::before {
+  content: '';
+  position: absolute;
+  inset: 3px 0 auto;
+  height: 2px;
+  background: var(--color-accent);
+}
+
+.mc-line {
+  display: grid;
+  grid-template-columns: var(--mc-label) minmax(0, 1fr);
+  align-items: center;
+  padding-right: var(--space-4);
+}
+
+.mc-line-label {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  overflow: hidden;
+  color: var(--color-text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-line-label[aria-selected] {
+  padding-left: calc(var(--space-3) + var(--depth, 0) * 12px);
+  display: block;
+  line-height: 26px;
+  color: var(--color-text);
+}
+
+.mc-line-label[data-loose] {
+  color: var(--color-text-muted);
+}
+
+.mc-line-track {
+  position: relative;
+  height: 26px;
+  outline: none;
+}
+
+/* With many scenes, each keeps room for its name, and the row is gone along. */
+.mc-along[data-long] {
+  overflow: auto hidden;
+  scrollbar-width: thin;
+}
+
+.mc-along[data-long] > * {
+  min-width: calc(var(--mc-label) + var(--mc-least));
+}
+
+.mc-along[data-long] .mc-line-label {
+  position: sticky;
+  z-index: 5;
+  left: 0;
+  background: var(--color-surface);
+}
+
+/* The warnings stand above the row. */
+.mc-along[data-long] > .mc-whole {
+  padding-top: var(--space-4);
+}
+
+.mc-whole {
+  padding-block: var(--space-2) var(--space-1);
+}
+
+.mc-whole .mc-line-track {
+  height: 34px;
+  touch-action: none;
+}
+
+.mc-span {
+  position: absolute;
+  inset-block: 0;
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--color-surface);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-active);
+  background-clip: padding-box;
+  color: var(--color-text-muted);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.mc-span[data-on] {
+  background-color: var(--color-accent-soft);
+  color: var(--color-text);
+  box-shadow: inset 0 0 0 1px var(--color-accent);
+}
+
+.mc-span[data-claude],
+.mc-bar[data-claude] {
+  background-color: var(--color-claude-soft);
+  box-shadow: inset 0 0 0 1.5px var(--color-claude);
+}
+
+.mc-span-name {
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+}
+
+/* Between two scenes. It shows by itself once the second one does more than begin. */
+.mc-joint {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 24px;
+  height: 24px;
+  /* Clear of the edge that the scene before is made longer with. */
+  margin: -12px 0 0 1px;
+  opacity: 0.5;
+}
+
+.mc-span[data-joint] {
+  padding-left: 26px;
+}
+
+.mc-joint[data-has],
+.mc-joint[data-on],
+.mc-joint:hover,
+.mc-joint:focus-within,
+.mc-joint:has([data-state='open']) {
+  opacity: 1;
+}
+
+.mc-joint button {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: 2px;
+  padding: 0;
+  border: 1px solid var(--color-border-strong, var(--color-border));
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.mc-joint button:hover,
+.mc-joint[data-has] button {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+
+.mc-edge {
+  position: absolute;
+  inset-block: 0;
+  z-index: 2;
+  width: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.mc-edge[data-side='start'] {
+  left: 0;
+}
+
+.mc-edge[data-side='end'] {
+  right: 0;
+}
+
+.mc-edge::after {
+  position: absolute;
+  inset: 25% 3px;
+  border-radius: 1px;
+  background: currentcolor;
+  content: '';
+  opacity: 0;
+}
+
+:is(.mc-span, .mc-bar):is(:hover, [data-on]) > .mc-edge::after {
+  opacity: 0.6;
+}
+
+.mc-detail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.mc-detail > * {
+  flex: none;
+}
+
+.mc-ruler .mc-line-track {
+  height: 22px;
+  touch-action: none;
+}
+
+.mc-tick {
+  position: absolute;
+  bottom: 0;
+  height: 100%;
+  padding-left: 3px;
+  border-left: 1px solid var(--color-border-strong);
+  color: var(--color-text-faint);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
+}
+
+.mc-rows {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden auto;
+  padding-bottom: var(--space-3);
+  /* A shade at the edge where there is more. The rows let it through. */
+  background:
+    linear-gradient(var(--color-surface) 30%, transparent) center top / 100% 32px no-repeat local,
+    linear-gradient(transparent, var(--color-surface) 70%) center bottom / 100% 32px no-repeat local,
+    linear-gradient(rgb(0 0 0 / 14%), transparent) center top / 100% 8px no-repeat scroll,
+    linear-gradient(transparent, rgb(0 0 0 / 14%)) center bottom / 100% 8px no-repeat scroll;
+  scrollbar-width: none;
+}
+
+.mc-rows > .mc-hint {
+  /* Before the playhead, which would cross the words. */
+  position: relative;
+  z-index: 1;
+  width: fit-content;
+  margin-left: var(--mc-label);
+  padding: var(--space-3);
+  background: var(--color-surface);
+}
+
+.mc-row:hover {
+  background: color-mix(in srgb, var(--color-surface-hover) 60%, transparent);
+}
+
+.mc-row[data-on] {
+  background: var(--color-surface-hover);
+}
+
+.mc-row[data-on] .mc-line-label[aria-selected] {
+  font-weight: 600;
+}
+
+.mc-bar {
+  position: absolute;
+  inset-block: 4px;
+  min-width: 8px;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-accent) 26%, var(--color-surface));
+  color: var(--color-accent);
+  touch-action: none;
+}
+
+.mc-bar[data-still] {
+  background: var(--color-surface-active);
+  color: var(--color-text-muted);
+}
+
+.mc-row[data-on] .mc-bar {
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+}
+
+.mc-bar[data-claude],
+.mc-row[data-on] .mc-bar[data-claude] {
+  color: var(--color-claude);
+  box-shadow: inset 0 0 0 1.5px var(--color-claude);
+}
+
+/* How it arrives and leaves: a slope up, and one down. */
+.mc-ramp {
+  position: absolute;
+  inset-block: 0;
+  max-width: 100%;
+  background: linear-gradient(to bottom right, var(--color-surface) 50%, transparent 50.5%);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.mc-ramp[data-side='in'] {
+  left: 0;
+}
+
+.mc-ramp[data-side='out'] {
+  right: 0;
+  background: linear-gradient(to bottom left, var(--color-surface) 50%, transparent 50.5%);
+}
+
+.mc-turn {
+  position: absolute;
+  inset-block: 0;
+  z-index: 1;
+  width: 8px;
+  margin-left: -4px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.mc-bar:hover > .mc-turn::after {
+  position: absolute;
+  top: 0;
+  left: 1px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentcolor;
+  content: '';
+}
+
+/* A piece of a video, and a caption */
+
+.mc-piece,
+.mc-cue {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 0 10px;
+  border: 0;
+  font: inherit;
+  text-align: left;
+}
+
+.mc-piece {
+  /* Two that follow each other stay two. */
+  border-right: 1.5px solid var(--color-surface);
+}
+
+.mc-piece-name {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.mc-piece > svg {
+  flex: none;
+}
+
+.mc-row[data-on] .mc-piece:not([data-on], [data-claude]) {
+  box-shadow: none;
+}
+
+.mc-row[data-on] .mc-piece[data-on],
+.mc-cue[data-on] {
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+}
+
+.mc-cue {
+  background: var(--color-surface-active);
+  color: var(--color-text-muted);
+  cursor: default;
+}
+
+.mc-cue[data-check] {
+  background: var(--color-claude-soft);
+  color: var(--color-claude);
+}
+
+.mc-cue:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -1px;
+}
+
+/* What a finger can hit at the edge of a wide piece is larger than what shows. */
+@media (pointer: coarse) {
+  :is(.mc-piece, .mc-cue) > .mc-edge {
+    width: min(18px, 30%);
+  }
+}
+
+.mc-over-film {
+  inset-block: 4px;
+  z-index: 1;
+}
+
+/* As large as a finger or a pointer needs, with the diamond in its middle. */
+.mc-key {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  width: 26px;
+  /* As high as its row and no higher, so that it covers nothing of the row above. */
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: ew-resize;
+  touch-action: none;
+  transform: translate(-50%, -50%);
+}
+
+.mc-key::before {
+  position: absolute;
+  inset: 7px 8px;
+  border: 1.5px solid var(--color-surface);
+  border-radius: 2px;
+  background: var(--color-text);
+  content: '';
+  transform: rotate(45deg);
+}
+
+.mc-key:hover::before {
+  background: var(--color-accent);
+}
+
+.mc-sub .mc-line-label {
+  padding-left: var(--space-5);
+}
+
+.mc-sub .mc-line-track {
+  height: 24px;
+}
+
+.mc-sub .mc-line-track::before {
+  position: absolute;
+  inset: 50% 0 auto;
+  border-top: 1px solid var(--color-border);
+  content: '';
+}
+
+.mc-camera .mc-key {
+  cursor: default;
+}
+
+.mc-over {
+  position: absolute;
+  inset: 0 var(--space-4) 0 var(--mc-label);
+  overflow: visible;
+  pointer-events: none;
+}
+
+.mc-over .mc-line-track {
+  height: 100%;
+}
+
+/* Zoomed in, every track is wider than what shows of it, and starts further left. */
+.mc-detail[data-zoomed] .mc-line-track {
+  width: calc(100% * var(--mc-scale));
+  margin-left: calc(-100% * var(--mc-scale) * var(--mc-from));
+}
+
+.mc-detail[data-zoomed] :is(.mc-line, .mc-over) {
+  overflow: clip;
+}
+
+.mc-detail[data-zoomed] .mc-line-label {
+  z-index: 5;
+  background: var(--color-surface);
+}
+
+.mc-detail[data-zoomed] .mc-row:is(:hover, [data-on]) .mc-line-label {
+  background: var(--color-surface-hover);
+}
+
+.mc-zoom {
+  display: flex;
+  margin-left: auto;
+}
+
+.mc-zoom .dc-icon-button {
+  width: 24px;
+  height: 24px;
+  min-height: 0;
+}
+
+.mc-pan-track {
+  position: relative;
+  height: 24px;
+}
+
+.mc-pan-track > span {
+  position: absolute;
+  inset-block: 0;
+  min-width: 24px;
+  cursor: grab;
+  touch-action: none;
+}
+
+/* Thinner than what can be pressed. */
+.mc-pan-track > span::before {
+  position: absolute;
+  inset: 9px 0;
+  border-radius: var(--radius-full);
+  background: var(--color-border-strong);
+  content: '';
+}
+
+.mc-pan-track > span:is(:hover, :focus-visible)::before {
+  background: var(--color-text-muted);
+}
+
+.mc-piece > .mc-reel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.mc-piece:has(.mc-reel) .mc-piece-name {
+  z-index: 1;
+  padding: 0 4px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--color-surface) 82%, transparent);
+}
+
+.mc-head {
+  position: absolute;
+  inset-block: 0;
+  z-index: 4;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--mc-playhead);
+  pointer-events: none;
+}
+
+.mc-over .mc-head::before {
+  position: absolute;
+  top: 0;
+  left: -4px;
+  border: 5px solid transparent;
+  border-top: 7px solid var(--mc-playhead);
+  border-bottom: 0;
+  content: '';
+}
+
+.mc-guide {
+  position: absolute;
+  inset-block: 0;
+  z-index: 4;
+  border-left: 1px dashed var(--color-accent);
+}
+
+/* The sounds of the clip */
+
+.mc-add-sound {
+  margin-left: auto;
+  padding-inline: var(--space-1);
+  gap: 2px;
+}
+
+.mc-sounds {
+  position: relative;
+  padding-bottom: var(--space-1);
+}
+
+.mc-sounds .mc-line-track {
+  height: 26px;
+  overflow: hidden;
+}
+
+.mc-sounds .mc-over .mc-line-track {
+  height: 100%;
+}
+
+.mc-sounds .mc-over .mc-head::before {
+  content: none;
+}
+
+.mc-sound-kind {
+  flex: 1;
+  overflow: hidden;
+  color: var(--color-text);
+  text-overflow: ellipsis;
+}
+
+.mc-sounds .dc-icon-button {
+  height: 22px;
+}
+
+.mc-sound {
+  inset-block: 3px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  color: var(--color-text);
+  cursor: grab;
+  white-space: nowrap;
+}
+
+/* Each effect is a moment, so its name has no room. The panel and a screen reader say it. */
+.mc-sound[data-kind='effect'] {
+  padding: 0 2px;
+}
+
+.mc-sound[data-on] {
+  box-shadow: inset 0 0 0 1.5px var(--color-accent);
+}
+
+.mc-sound:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.mc-sound[data-muted] {
+  background: var(--color-surface-active);
+  color: var(--color-text-muted);
+}
+
+.mc-sound[data-problem] {
+  min-width: 20px;
+  background: color-mix(in srgb, var(--color-danger) 16%, var(--color-surface));
+}
+
+.mc-sound > svg:not(.mc-wave) {
+  position: relative;
+  flex: none;
+  color: var(--color-danger);
+}
+
+.mc-sound-name {
+  position: relative;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.mc-wave {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--color-accent);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* Its name can be read over it. */
+.mc-wave ~ .mc-sound-name {
+  margin-left: calc(-1 * var(--space-1));
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-sm);
+  background: inherit;
+}
+
+.mc-wave path {
+  fill: none;
+  stroke: currentcolor;
+}
+
+.mc-sound[data-muted] .mc-wave {
+  color: var(--color-text-faint);
+}
+
+.mc-volume {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 3.2rem;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-volume > span {
+  color: var(--color-text-muted);
+  text-align: right;
+}
+
+.mc-sound-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+}
+
+/* Speaking the narration */
+
+.mc-recorder {
+  height: clamp(260px, 42vh, 440px);
+  font-size: var(--size-sm);
+}
+
+.mc-recorder > header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mc-recorder > header > h2 {
+  margin: 0 auto 0 0;
+  font-size: var(--size-sm);
+}
+
+.mc-recorder-body {
+  position: relative;
+  display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr) 240px;
+  min-height: 0;
+}
+
+.mc-recorder-side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  overflow: hidden auto;
+  border-left: 1px solid var(--color-border);
+}
+
+.mc-recorder-side p {
+  margin: 0;
+}
+
+.mc-recorder-fit {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mc-reading {
+  position: relative;
+  margin: 0;
+  /* Room under the last line, so that it can come to the middle too. */
+  padding: var(--space-4) max(var(--space-5), calc(50% - 24rem)) min(60%, 28vh);
+  overflow: hidden auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.mc-reading:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: -2px;
+}
+
+.mc-reading > li {
+  padding-bottom: var(--space-5);
+  color: var(--color-text-muted);
+}
+
+.mc-reading > li > span {
+  font-size: var(--size-xs);
+}
+
+.mc-reading > li > p {
+  margin: 0;
+  font-size: clamp(1.25rem, 2.2vw, 1.75rem);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.mc-reading > li[aria-current] > p {
+  color: var(--color-text);
+}
+
+.mc-reading p[data-empty] {
+  font-size: var(--size-md);
+}
+
+.mc-count {
+  position: absolute;
+  inset: 0 240px 0 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+  font-size: 5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-level {
+  width: 120px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-active);
+}
+
+.mc-level > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.mc-elapsed {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-live {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-danger);
+}
+
+/* Properties */
+
+.mc-properties {
+  display: grid;
+  /* A long name or warning goes on below, and does not push the panel out of the window. */
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3) var(--space-5);
+}
+
+.mc-properties > .mc-panel-head:not(:first-child) {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-border);
+}
+
+.mc-fact {
+  font-size: var(--size-sm);
+}
+
+.mc-number {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.mc-number > input {
+  padding-right: var(--space-5);
+  font-variant-numeric: tabular-nums;
+}
+
+.mc-number > span {
+  position: absolute;
+  inset-block: 0;
+  right: var(--space-2);
+  display: grid;
+  place-items: center;
+  color: var(--color-text-faint);
+  font-size: var(--size-xs);
+  pointer-events: none;
+}
+
+.mc-properties .mc-long[data-snug] {
+  min-height: 0;
+}
+
+.mc-long {
+  height: auto;
+  padding-block: var(--space-1);
+  field-sizing: content;
+  min-height: 4.5em;
+  max-height: 16em;
+  line-height: var(--leading-snug);
+  resize: none;
+}
+
+/* What is ready is not what the clip is now. */
+.mc-export-old {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+  font-size: var(--size-sm);
+}
+
+.mc-keyframes {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.mc-keyframes > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+}
+
+.mc-keyframe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.mc-keyframe > select {
+  grid-column: 1 / 3;
+}
+
+.mc-keyframe:not(:last-child) {
+  padding-bottom: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.mc-cut-off {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-row-of-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* In line with the words above it, which a field sets in a little. */
+.mc-said-captions {
+  padding-inline-start: 9px;
+}
+
+.mc-captions {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mc-caption {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.mc-caption textarea {
+  min-height: 2.75em;
+  field-sizing: content;
+}
+
+.mc-caption[data-check] {
+  border-color: var(--color-claude);
+}
+
+.mc-caption[data-on] {
+  outline: 1.5px solid var(--color-accent);
+}
+
+.mc-caption-times {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.mc-caption-check {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  color: var(--color-claude);
+  font-size: var(--size-xs);
+  white-space: nowrap;
+}
+
+/* Files on their way in */
+
+.mc-drop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--color-accent) 10%, transparent);
+  box-shadow: inset 0 0 0 3px var(--color-accent);
+  pointer-events: none;
+}
+
+.mc-drop p {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+}
+
+.mc-film-waits {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  max-width: 90%;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text);
+  font-size: var(--size-sm);
+  pointer-events: none;
+}
+
+/* Beginning, home and what stands alone */
+
+.mc-start {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  overflow: auto;
+  outline: none;
+  text-align: center;
+}
+
+/* What an empty clip asks first. The ways to begin by hand are under it, and quieter. */
+.mc-first-draft {
+  display: grid;
+  gap: var(--space-3);
+  box-sizing: border-box;
+  width: min(100%, 40rem);
+  text-align: left;
+}
+
+.mc-first-draft[data-asked] {
+  text-align: center;
+  text-wrap: balance;
+}
+
+.mc-first-draft :is(h2, p) {
+  margin: 0;
+}
+
+.mc-first-draft > p {
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+}
+
+.mc-first-draft > p[role='alert'] {
+  color: var(--color-danger);
+}
+
+.mc-first-draft textarea {
+  height: auto;
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--size-md);
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.mc-first-draft ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mc-first-draft li {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  padding-left: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  font-size: var(--size-sm);
+}
+
+.mc-first-draft li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-first-draft-go {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mc-start .dc-first-steps h2 {
+  font-size: var(--size-sm);
+}
+
+.mc-home {
+  height: 100%;
+  overflow: auto;
+  padding: var(--space-6) max(var(--space-5), calc(50vw - 34rem));
+}
+
+.mc-home > header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.mc-home h1 {
+  margin: 0;
+  font-size: var(--size-h2);
+}
+
+.mc-home-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+
+.mc-home form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.mc-home-new .dc-field {
+  width: auto;
+}
+
+.mc-home-new :is(.dc-field, .dc-button) {
+  height: 36px;
+}
+
+.mc-home-new input.dc-field {
+  width: 18rem;
+}
+
+.mc-home form > p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--color-danger);
+  font-size: var(--size-sm);
+}
+
+.mc-home ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mc-home-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.mc-home h2 {
+  margin: 0 0 var(--space-3);
+  font-size: var(--size-h5);
+}
+
+.mc-templates {
+  margin-bottom: var(--space-6);
+}
+
+.mc-templates ul.mc-templates-all {
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: var(--space-4) var(--space-3);
+}
+
+.mc-template {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mc-template .mc-tile-picture {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.mc-begin {
+  top: 6vh;
+  width: min(820px, calc(100vw - 32px));
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.mc-begin-body,
+.mc-begin-end {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--size-sm);
+}
+
+/* The scenes scroll in a low window, and what starts the clip stays in view. */
+.mc-begin-body {
+  min-height: 0;
+  overflow: auto;
+}
+
+.mc-begin-end {
+  gap: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.mc-begin-body p,
+.mc-begin-end p {
+  margin: 0;
+}
+
+.mc-begin-end p[role='alert'] {
+  color: var(--color-danger);
+}
+
+.mc-begin-body ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: var(--space-4) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mc-begin-body .mc-tile {
+  align-content: start;
+}
+
+.mc-begin-end form {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.mc-begin-end form > input {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+}
+
+.mc-tile {
+  display: grid;
+  gap: 2px;
+  border-radius: var(--radius-lg);
+  color: var(--color-text-muted);
+  font-size: var(--size-sm);
+  text-decoration: none;
+}
+
+.mc-tile strong {
+  overflow: hidden;
+  color: var(--color-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mc-tile:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 4px;
+}
+
+.mc-tile-picture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  margin-bottom: var(--space-2);
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-sunken);
+}
+
+.mc-tile-picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+:is(a, button).mc-tile:hover .mc-tile-picture {
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+.mc-alone {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-3);
+  height: 100%;
+}
+
+/* Export and what the canvas says */
+
+.mc-export {
+  width: min(440px, calc(100vw - 32px));
+}
+
+.mc-export-body {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  font-size: var(--size-sm);
+}
+
+.mc-export-part {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.mc-export-body p {
+  margin: 0;
+}
+
+.mc-export-body code {
+  overflow-wrap: anywhere;
+}
+
+.mc-export-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.mc-export-actions .mc-hint {
+  margin-right: auto;
+}
+
+.mc-export-actions a {
+  text-decoration: none;
+}
+
+.mc-export-problem {
+  color: var(--color-danger);
+}
+
+.mc-export-check {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 11rem;
+  padding: var(--space-3);
+  overflow-y: auto;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-hover);
+}
+
+.mc-export-check h3 {
+  margin: 0;
+  font-size: var(--size-sm);
+}
+
+.mc-publish {
+  width: min(520px, calc(100vw - 32px));
+  top: 8vh;
+  max-height: 88vh;
+  overflow: auto;
+}
+
+/* What to press stays in sight while the rest scrolls. */
+:is(.mc-export, .mc-publish) .mc-export-actions {
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--space-3) var(--space-5);
+  margin-bottom: calc(-1 * var(--space-5));
+  background: var(--color-surface-raised);
+}
+
+.mc-export-actions .dc-button {
+  flex: none;
+  white-space: nowrap;
+}
+
+/* At 400% the sentence before them takes a line of its own. */
+@media (max-width: 479px) {
+  .mc-export-actions {
+    flex-wrap: wrap;
+  }
+}
+
+.mc-publish-about .dc-field {
+  width: auto;
+}
+
+.mc-publish-about {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.mc-publish-wait {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius-md);
+  background: var(--color-surface-sunken);
+}
+
+.mc-decks {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 50vh;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.mc-decks button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.mc-decks button:hover:not(:disabled) {
+  background: var(--color-surface-hover);
+}
+
+.mc-decks button:disabled {
+  cursor: default;
+}
+
+.mc-decks button > span {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mc-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--color-surface-active);
+}
+
+.mc-progress span {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  transition: width 0.4s linear;
+}
+
+/* Over the page, so that nothing moves under the pointer as one comes and goes. */
+.mc-notices {
+  position: fixed;
+  z-index: 20;
+  bottom: 44px;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  width: min(36rem, calc(100vw - 32px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.mc-notice {
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-md);
+  font-size: var(--size-sm);
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text);
+}
+
+.mc-notice[data-problem] {
+  color: var(--color-danger);
+}
+
+@media (max-width: 859px) {
+  .dc-shell {
+    --mc-label: 112px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-outline[data-kind='claude'] {
+    animation-timing-function: step-end;
+  }
+
+  .mc-progress span {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .mc-bar,
+  .mc-span,
+  .mc-scene {
+    border: 1px solid CanvasText;
+  }
+
+  .mc-scene[aria-selected='true'],
+  .mc-row[data-on] .mc-bar,
+  .mc-span[data-on] {
+    border: 2px solid Highlight;
+  }
+
+  :is(.mc-joint, .mc-piece, .mc-cue, .mc-sound, .mc-caption)[data-on],
+  .mc-reading > li[aria-current] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .mc-head {
+    --mc-playhead: Highlight;
+
+    forced-color-adjust: none;
+  }
+
+  .mc-key,
+  .mc-play {
+    forced-color-adjust: none;
+  }
+
+  /* A scene keeps its own colors, light or dark, so one of the two lines always shows on it. */
+  .mc-outline {
+    border-color: CanvasText;
+    outline: 1px solid Canvas;
+    opacity: 1;
+  }
+}
+
+/* The numbers behind a chart. */
+.mc-data {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+  outline: none;
+}
+
+.mc-grid {
+  overflow: auto;
+  max-height: 320px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  outline: none;
+}
+
+.mc-grid table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--size-sm);
+}
+
+.mc-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-weight: 500;
+  text-align: start;
+  white-space: nowrap;
+}
+
+.mc-grid td {
+  padding: 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.mc-grid td:not(:has(input, button)) {
+  padding: var(--space-1) var(--space-2);
+}
+
+.mc-grid [data-type='number'],
+.mc-grid [data-type='number'] input {
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+
+/* Within the cell, since what is beside it would hide half of the ring. */
+.mc-grid :is(input, button):focus-visible {
+  outline-offset: -2px;
+}
+
+.mc-grid td input.dc-field {
+  min-width: 64px;
+  border-color: transparent;
+  border-radius: 0;
+  background: transparent;
+}
+
+.mc-newer {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--size-sm);
+}
+
+.mc-newer p {
+  margin: 0;
+}
+
+.mc-findings {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  font-size: var(--size-sm);
+  line-height: var(--leading-snug);
+  list-style: none;
+}
+
+.mc-findings li {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.mc-findings li > .dc-button {
+  grid-column: 2;
+  justify-self: start;
+}
+
+.mc-findings svg {
+  margin-top: 2px;
+  color: var(--color-warning);
+}
+
+.mc-findings button:not(.dc-button) {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.mc-findings button:not(.dc-button):hover {
+  text-decoration: underline;
+}
+
+.mc-grid thead td {
+  border-top: 0;
+}
+
+/* A second with something to look at, on the strip of the clip. */
+/* On the upper edge, where it leaves the scene's name and length to read. */
+.mc-find {
+  position: absolute;
+  top: -16px;
+  z-index: 2;
+  transform: translateX(-50%);
+}
+
+.mc-find button {
+  width: 24px;
+  min-width: 0;
+  height: 24px;
+  min-height: 0;
+  color: var(--color-warning);
+}
+
+.mc-find svg {
+  color: var(--color-warning);
+}
+
+.mc-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+
+/* The longest name, “Background”, and a little room. */
+.mc-right .dc-property {
+  grid-template-columns: 4.75rem minmax(0, 1fr);
+}
+
+/* A choice in words, and how long it takes. */
+.mc-pair[data-first] {
+  grid-template-columns: minmax(0, 1fr) 54px;
+}
+
+.mc-choices {
+  display: flex;
+  gap: 2px;
+}
+
+/* Recording the screen and the camera */
+
+.mc-shoot {
+  width: min(880px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  overflow: auto;
+}
+
+.mc-shoot .dc-dialog-title {
+  margin-right: auto;
+}
+
+.mc-shoot-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  font-size: var(--size-sm);
+}
+
+.mc-shoot-body p {
+  margin: 0;
+}
+
+.mc-shoot-side {
+  display: grid;
+  align-content: start;
+  gap: var(--space-3);
+}
+
+/* As the scene will have it: the screen whole, and the face in its corner. */
+.mc-shoot-view {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface-active);
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.mc-shoot-view > video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.mc-shoot-view > p {
+  max-width: 24rem;
+  padding: var(--space-4);
+}
+
+.mc-shoot-view > video.mc-shoot-face {
+  object-fit: cover;
+}
+
+.mc-shoot-view > [data-mirrored] {
+  transform: scaleX(-1);
+}
+
+.mc-shoot-view[data-what='both'] > .mc-shoot-face {
+  position: absolute;
+  right: 2.8%;
+  bottom: 5%;
+  width: 20%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+}
+
+.mc-shoot-view[data-what='both'] > p.mc-shoot-face {
+  display: grid;
+  place-items: center;
+}
+
+.mc-shoot-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--color-surface) 60%, transparent);
+  color: var(--color-text);
+  font-size: 5rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 719px) {
+  .mc-shoot-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.mc-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+
+.mc-facts dt {
+  color: var(--color-text-muted);
+}
+
+.mc-facts dd {
+  margin: 0;
+}
+
+/* In a low window, as at 200% zoom, the clip, its sounds and the rows scroll as one, so that the rows are
+   not squeezed into what the others leave. */
+@media (max-height: 600px) {
+  .mc-timeline {
+    display: block;
+    height: max(40vh, min(calc(var(--mc-high) + var(--mc-sounds, 0) * 26px), calc(100vh - 340px)));
+    overflow: hidden auto;
+    scroll-padding-top: 24px;
+    scrollbar-width: thin;
+  }
+
+  /* What is read aloud scrolls by itself, beside the button for the next scene. */
+  .mc-recorder {
+    display: grid;
+    height: min(260px, max(52vh, 200px));
+    overflow: hidden;
+  }
+
+  .mc-timeline-edge {
+    position: sticky;
+    z-index: 8;
+    inset: 0 0 auto;
+    margin-bottom: -8px;
+  }
+
+  .mc-detail .mc-rows {
+    flex: none;
+    overflow: visible;
+  }
+
+  /* Above the names of the rows, which pass under it, and below the playhead. */
+  .mc-detail .mc-ruler {
+    position: sticky;
+    z-index: 6;
+    top: 0;
+    background: var(--color-surface);
+  }
+
+  .mc-detail .mc-over {
+    z-index: 7;
+  }
+
+  .mc-detail .mc-pan {
+    position: sticky;
+    z-index: 6;
+    bottom: 0;
+    background: var(--color-surface);
+  }
+}
+
+@media (max-height: 560px) {
+  /* What Claude does is said there, so then it stays. */
+  .dc-statusbar:not(:has(.dc-status-claude[data-active])) {
+    display: none;
+  }
+
+  /* Over the end of the rows, so that nothing moves as it comes and goes. */
+  .dc-statusbar {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 9;
+  }
+
+  /* The last row can still be scrolled clear of it. */
+  .dc-shell:has(.dc-status-claude[data-active])
+    :is(.mc-timeline:not(.mc-recorder), .mc-board, .mc-script, .mc-recorder-side) {
+    padding-bottom: calc(var(--space-5) + 32px);
+  }
+}
+
+.dc-breadcrumb a {
+  padding-block: 4px;
+}
+
+.dc-switch {
+  position: relative;
+}
+
+.dc-switch::after {
+  position: absolute;
+  inset: -5px;
+  content: '';
+}
+
+.mc-lines {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: start;
+}
+
+/* A window as small as a page at four times its size: nothing is squeezed, and the page scrolls. */
+@media (max-width: 479px), (max-height: 299px) {
+  /* What Claude does goes before the size of the clip. */
+  .dc-statusbar:has(.dc-status-claude[data-active]) .dc-status-right {
+    display: none;
+  }
+
+  body {
+    overflow: auto;
+  }
+
+  .dc-shell {
+    height: auto;
+    min-height: 100vh;
+    overflow: visible;
+  }
+
+  .dc-topbar {
+    position: static;
+  }
+
+  .mc-main {
+    display: block;
+  }
+
+  .mc-preview {
+    grid-template-rows: auto;
+  }
+
+  .mc-room {
+    height: max(200px, 60vh);
+  }
+
+  .mc-transport {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .mc-timeline {
+    height: auto !important;
+    overflow: visible;
+  }
+
+  .mc-rows {
+    overflow: visible;
+  }
+}
+
+/* The clip's files cannot be written: what is wrong, and the ways out below it. */
+.mc-unkept {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 560px;
+  line-height: 1.5;
+}
+.mc-unkept-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

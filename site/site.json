@@ -1,0 +1,204 @@
+{
+  "title": "Clips you make with the AI",
+  "thing": "clip",
+  "repo": "ryantsullivan/motion-canvas",
+  "search": "Documentation of motion-canvas, a plugin for Claude Code to make short animated explainers, moving charts and walkthroughs together with the AI. How to install it, a guide with pictures, commands, keys, where files are kept and limits.",
+  "hero": "canvas",
+  "highlights": [
+    {
+      "title": "Plan it as a storyboard",
+      "text": "Say what each scene shows and how long it takes, before anything is drawn.",
+      "picture": "storyboard",
+      "feature": "Plan it as a storyboard"
+    },
+    {
+      "title": "Charts that move",
+      "text": "Give the AI your numbers. Change one, and the bar changes with it.",
+      "picture": "chart",
+      "feature": "Charts from your numbers"
+    },
+    {
+      "title": "See a change before you take it",
+      "text": "Play the scene as it is beside the scene as suggested, then accept or reject it.",
+      "picture": "suggestion",
+      "feature": "Take a change or leave it"
+    }
+  ],
+  "guide": [
+    {
+      "title": "Side by side",
+      "features": {
+        "Work with the AI on the same clips": {
+          "text": "What either of you changes shows for the other within a second. What the AI did is marked in plum.",
+          "ask": "Make the last bar arrive on its own.",
+          "picture": "ai"
+        },
+        "Comment on a stretch of time": {
+          "text": "Drag along **Comments** on the timeline to say something about those seconds.",
+          "ask": "Too early. Let the bars come first.",
+          "picture": "comments"
+        },
+        "Take a change or leave it": {
+          "text": "Press **Show it** to compare before and after, then accept or reject.",
+          "picture": "suggestion"
+        }
+      }
+    },
+    {
+      "title": "Plan",
+      "features": {
+        "Plan it as a storyboard": {
+          "text": "One card for each scene. Type on it, drag it, or merge it with the next.",
+          "ask": "Draw all the scenes.",
+          "picture": "storyboard"
+        },
+        "Write the script": {
+          "text": "What is said in each scene, with about how long it takes to say.",
+          "ask": "Write the script from the cards.",
+          "picture": "script"
+        },
+        "Start from a deck": {
+          "text": "A deck from deck-canvas becomes a clip with a scene for each slide."
+        },
+        "Put scenes in order": {
+          "text": "Drag scenes to reorder them, copy one, or leave one out without deleting it."
+        }
+      }
+    },
+    {
+      "title": "Make the scenes",
+      "features": {
+        "Put things on a scene": {
+          "text": "Press **Insert** for text, shapes, charts, videos and sounds. Drag to place them."
+        },
+        "Change words where they are": {
+          "text": "Double-click words on the scene and type."
+        },
+        "Set when things happen": {
+          "text": "Drag a bar on the timeline to change when something arrives, and choose how.",
+          "picture": "timeline"
+        },
+        "Charts from your numbers": {
+          "text": "The rows stay in the clip, and every chart reads them there.",
+          "ask": "Make a chart from sales.csv.",
+          "picture": "chart"
+        },
+        "Diagrams": {
+          "text": "A diagram builds up box by box, and the camera can go to one of them.",
+          "ask": "Put the diagram from our plan on this scene."
+        },
+        "Use your own videos and photos": {
+          "text": "Drop a file on a scene, then trim it on the timeline. Your file never changes."
+        }
+      }
+    },
+    {
+      "title": "Sound and speech",
+      "features": {
+        "Give it sound": {
+          "text": "Add music and effects that the plugin makes, or a file of your own.",
+          "ask": "Add calm music, and a tick when the number stops.",
+          "picture": "sound"
+        },
+        "Record the narration": {
+          "text": "Read the script while it scrolls past, scene by scene.",
+          "picture": "narration"
+        },
+        "Record your screen and camera": {
+          "text": "Press `Shift V` to record up to five minutes, with you in the corner.",
+          "picture": "record"
+        },
+        "Add captions": {
+          "text": "Type them, bring in a file, or have speech written down on your machine.",
+          "ask": "Write the captions.",
+          "picture": "video"
+        }
+      }
+    },
+    {
+      "title": "Finish and share",
+      "features": {
+        "See what to check": {
+          "text": "**To check** lists what a viewer would stumble over, such as words that are gone too soon.",
+          "ask": "What should I fix before I send this?"
+        },
+        "Export": {
+          "text": "Get a video, a GIF, pictures, or a web page that people can comment in.",
+          "ask": "Export this as a video.",
+          "picture": "export"
+        },
+        "Publish it for docs, decks and designs": {
+          "text": "A published version stays as it is while you go on with the clip.",
+          "ask": "Publish the clip.",
+          "picture": "publish"
+        },
+        "Your own brand": {
+          "text": "A clip takes its colors and fonts from a brand kit, or has colors of its own."
+        },
+        "Light and dark": {
+          "text": "The canvas follows your system or the theme you choose. The clip keeps its own colors.",
+          "picture": "dark"
+        }
+      }
+    }
+  ],
+  "pictures": {
+    "canvas": {
+      "phone": [22, 6, 52, 48]
+    },
+    "ai": {
+      "phone": [22, 6, 52, 48]
+    },
+    "storyboard": {
+      "crop": [4, 8, 92, 52],
+      "phone": [4, 19, 48, 40]
+    },
+    "script": {
+      "crop": [18, 6, 64, 60],
+      "phone": [18, 14, 50, 30]
+    },
+    "comments": {
+      "crop": [22, 4, 78, 90],
+      "phone": [81, 19, 19, 38]
+    },
+    "suggestion": {
+      "crop": [14, 5, 86, 60],
+      "phone": [48, 9, 33, 46]
+    },
+    "timeline": {
+      "crop": [0, 4, 82, 96],
+      "phone": [0, 53, 46, 38]
+    },
+    "chart": {
+      "crop": [14, 4, 86, 60],
+      "phone": [19, 10, 59, 54]
+    },
+    "sound": {
+      "crop": [0, 52, 82, 40],
+      "phone": [81, 6, 19, 46]
+    },
+    "narration": {
+      "crop": [11, 6, 89, 82],
+      "phone": [12, 60, 50, 28]
+    },
+    "record": {
+      "crop": [18, 12, 64, 50],
+      "phone": [19, 13, 61, 47]
+    },
+    "video": {
+      "crop": [22, 4, 78, 84],
+      "phone": [22, 6, 52, 48]
+    },
+    "export": {
+      "crop": [30, 14, 40, 28],
+      "phone": [33, 15, 34, 26]
+    },
+    "publish": {
+      "crop": [30, 8, 40, 64],
+      "phone": [31, 8, 38, 64]
+    },
+    "dark": {
+      "phone": [22, 5, 52, 46]
+    }
+  }
+}

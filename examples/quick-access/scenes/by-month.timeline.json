@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "tracks": {
+    "title": {
+      "enter": { "at": 0.1, "dur": 0.5, "preset": "rise" }
+    },
+    "measure": {
+      "enter": { "at": 0.4, "dur": 0.5, "preset": "fade" }
+    },
+    "axis": {
+      "enter": { "at": 0.5, "dur": 0.7, "preset": "draw" }
+    },
+    "bar": {
+      "enter": { "at": 1, "dur": 0.7, "preset": "grow-up", "stagger": 0.35 }
+    },
+    "days": {
+      "enter": { "at": 1.5, "dur": 0.4, "preset": "fade", "stagger": 0.35 }
+    },
+    "last-bar": {
+      "enter": { "at": 2.6, "dur": 0.9, "preset": "grow-up" }
+    },
+    "last-days": {
+      "enter": { "at": 3.3, "dur": 0.4, "preset": "rise" }
+    }
+  }
+}

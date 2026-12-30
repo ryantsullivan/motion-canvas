@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="260" viewBox="0 0 720 260" font-family="Inter" font-size="16">
+  <g data-anchor="ask-approve">
+    <path d="M170 80H256" fill="none" stroke="#7d7a73" stroke-width="1.5" />
+    <polygon points="256,75 266,80 256,85" fill="#7d7a73" />
+  </g>
+  <g data-anchor="approve-set-up">
+    <path d="M430 80H506" fill="none" stroke="#7d7a73" stroke-width="1.5" />
+    <polygon points="506,75 516,80 506,85" fill="#7d7a73" />
+  </g>
+  <g data-anchor="approve-back">
+    <path d="M348 110V180H95V122" fill="none" stroke="#7d7a73" stroke-width="1.5" stroke-dasharray="5 4" />
+    <polygon points="90,122 95,112 100,122" fill="#7d7a73" />
+    <text x="222" y="204" text-anchor="middle" fill="#5f5d58">Something is missing</text>
+  </g>
+  <g data-anchor="ask">
+    <rect x="20" y="50" width="150" height="60" rx="8" fill="#e6f0fc" stroke="#257de0" />
+    <text x="95" y="86" text-anchor="middle" fill="#1f1e1c">Ask</text>
+  </g>
+  <g data-anchor="approve">
+    <rect x="266" y="50" width="164" height="60" rx="8" fill="#ffffff" stroke="#c9c6bf" />
+    <text x="348" y="86" text-anchor="middle" fill="#1f1e1c">Approve</text>
+  </g>
+  <g data-anchor="set-up">
+    <rect x="516" y="50" width="180" height="60" rx="8" fill="#e0f6f1" stroke="#00b894" />
+    <text x="606" y="86" text-anchor="middle" fill="#1f1e1c">Set up</text>
+  </g>
+</svg>

@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "tracks": {
+    "this-year": {
+      "opacity": [
+        [1.2, 1],
+        [1.5, 0]
+      ]
+    },
+    "last-year": { "enter": { "at": 1.5, "dur": 0.4, "preset": "fade" } },
+    "sign-ups": {
+      "--state": [
+        [1.2, 0],
+        [2.6, 1, "in-out"]
+      ]
+    },
+    "title": { "enter": { "at": 0.4, "dur": 0.5, "preset": "rise" } }
+  }
+}

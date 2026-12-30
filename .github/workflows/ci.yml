@@ -1,0 +1,281 @@
+name: CI
+
+on:
+  # Pieces of a round are joined on one branch first, and checked once on their way to main.
+  # The slow checks wait for the label "ready to merge", with main merged into the branch just before.
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+
+env:
+  # The test programs are large, and what this leaves out of them filled the disk.
+  CARGO_INCREMENTAL: 0
+  CARGO_PROFILE_DEV_STRIP: 'true'
+
+jobs:
+  needed:
+    name: Which checks are needed
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    outputs:
+      quick: ${{ steps.needed.outputs.quick }}
+      slow: ${{ steps.needed.outputs.slow }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+          filter: blob:none
+          sparse-checkout: scripts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - id: needed
+        run: node scripts/needed-checks.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
+  rust:
+    name: Rust format, lint and tests
+    needs: needed
+    if: needs.needed.outputs.slow == 'run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - name: ffmpeg, which reads and makes videos
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: rust-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --workspace --all-targets -- -D warnings
+      - run: cargo test --locked --workspace
+
+  scripts:
+    name: Scripts and licences
+    needs: needed
+    if: needs.needed.outputs.quick == 'run'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - name: Every dependency has a licence that is allowed
+        run: pnpm licences
+      - name: The notices of other people's work are up to date
+        run: node scripts/plugin.mjs notices --check
+
+  engine:
+    name: Engine for Linux and Windows, offline start and plugin tree
+    needs: needed
+    if: needs.needed.outputs.slow == 'run'
+    runs-on: ubuntu-latest
+    # With nothing in the cache the builds alone take about 25 minutes.
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy --target x86_64-unknown-linux-musl --target x86_64-pc-windows-gnu
+          sudo apt-get update && sudo apt-get install -y gcc-mingw-w64-x86-64 ffmpeg
+      - uses: actions/cache/restore@v4
+        id: built
+        with:
+          path: &built |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: engine-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: engine-${{ runner.os }}-
+      - name: Leave out the tests of an earlier build, which take room
+        if: steps.built.outputs.cache-hit != 'true'
+        run: cargo clean --workspace --target x86_64-pc-windows-gnu
+      - name: Build the static binary
+        run: |
+          cargo build --locked --release --target x86_64-unknown-linux-musl -p motion-canvas
+          file target/x86_64-unknown-linux-musl/release/motion-canvas-engine | tee /dev/stderr | grep -q 'static'
+      - name: Build the program for Windows
+        # It may ask only for libraries that every Windows has.
+        run: |
+          cargo build --locked --release --target x86_64-pc-windows-gnu -p motion-canvas
+          x86_64-w64-mingw32-objdump -p target/x86_64-pc-windows-gnu/release/motion-canvas-engine.exe | grep 'DLL Name' | sort -u | tee dlls.txt
+          ! grep -viE ' (kernel32|ntdll|advapi32|ws2_32|bcrypt|bcryptprimitives|user32|shell32|ole32|msvcrt|api-ms-win-core-[a-z0-9-]+)\.dll' dlls.txt
+      - name: Lint for Windows, and build the tests that run there
+        run: |
+          cargo clippy --locked --workspace --all-targets --target x86_64-pc-windows-gnu -- -D warnings
+          cargo test --locked --workspace --no-run --target x86_64-pc-windows-gnu --message-format json > tests.json
+          mkdir -p out/tests
+          jq -r 'select(.profile.test and .executable) | .executable' tests.json | xargs -I{} ln {} out/tests/
+          df -h .
+          ls out/tests
+      - uses: actions/cache/save@v4
+        # Saved before the checks below, so that a check that fails doesn't cost the build again.
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          path: *built
+          key: ${{ steps.built.outputs.cache-primary-key }}
+      - name: Starts with no network
+        # A network namespace with only loopback: anything the engine fetched would fail here.
+        run: sudo unshare --net -- sh -c 'ip link set lo up && target/x86_64-unknown-linux-musl/release/motion-canvas-engine --self-check'
+      - name: The starter kit is sound
+        run: target/x86_64-unknown-linux-musl/release/motion-canvas-engine --check-kit starter-kit
+      - name: Free build intermediates before installing Node
+        run: rm -rf target/x86_64-pc-windows-gnu/debug target/x86_64-unknown-linux-musl/release/deps target/x86_64-unknown-linux-musl/release/build target/x86_64-pc-windows-gnu/release/deps target/x86_64-pc-windows-gnu/release/build
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - name: Build the page
+        run: pnpm install --frozen-lockfile && pnpm build
+      - name: The page works with the engine
+        run: pnpm test:e2e
+        env:
+          MOTION_CANVAS_ENGINE: ${{ github.workspace }}/target/x86_64-unknown-linux-musl/release/motion-canvas-engine
+          PW_CHANNEL: chrome
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: page-report
+          path: canvas/playwright-report
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Assemble the plugin tree
+        run: >
+          node scripts/assemble-plugin.mjs --out out/plugin
+          --engine target/x86_64-unknown-linux-musl/release/motion-canvas-engine
+          --engine target/x86_64-pc-windows-gnu/release/motion-canvas-engine.exe
+          --web canvas/dist --require-built
+      - name: Claude Code takes the plugin and starts it
+        run: |
+          npm install --prefix out/claude @anthropic-ai/claude-code@2.1.353
+          claude=out/claude/node_modules/@anthropic-ai/claude-code/bin/claude.exe
+          $claude plugin validate --strict out/plugin
+          node vendor/canvas-design/plugin/start-check.mjs out/plugin $claude
+      - uses: actions/upload-artifact@v4
+        with:
+          name: for-windows
+          path: |
+            out/plugin
+            out/tests
+          include-hidden-files: true
+          retention-days: 1
+
+  windows:
+    name: Tests and plugin on Windows
+    # What runs here was built on Linux, since minutes on Windows cost more. It is the last to start, so
+    # that nothing is spent on it when something else fails.
+    needs: [rust, scripts, engine]
+    runs-on: windows-latest
+    timeout-minutes: 80
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: for-windows
+          path: out
+      # An update and the storage service took the machine for a minute and a half in the middle of the
+      # tests, and what ran then failed.
+      - name: Windows does no upkeep during the tests
+        shell: powershell
+        run: |
+          foreach ($name in 'wuauserv', 'UsoSvc', 'DoSvc', 'BITS', 'TrustedInstaller', 'StorSvc') {
+            Set-Service $name -StartupType Disabled -ErrorAction SilentlyContinue
+            Stop-Service $name -Force -ErrorAction SilentlyContinue
+          }
+          Get-Service wuauserv, UsoSvc, DoSvc, BITS, TrustedInstaller, StorSvc | Format-Table Name, Status, StartType
+          exit 0
+      - name: ffmpeg, which exports need
+        run: choco install ffmpeg --yes --no-progress && ffmpeg -version
+      - name: Tests
+        run: |
+          export CARGO_MANIFEST_DIR="$(pwd -W)/crates/motion-canvas"
+          export MOTION_CANVAS_ENGINE="$(pwd -W)/out/plugin/scripts/motion-canvas-engine.exe"
+          failed=0
+          for test in out/tests/*.exe; do "$test" || failed=1; done
+          exit $failed
+      # What follows runs also after a failure, so that one run on Windows tells all that is wrong.
+      - name: How long a call takes
+        if: ${{ !cancelled() }}
+        # Before the browsers start, which leave little of the machine to the engine.
+        run: node scripts/time-calls.mjs out/plugin/scripts/motion-canvas-engine.exe
+      - uses: pnpm/action-setup@v4
+        if: ${{ !cancelled() }}
+      - name: The page works with the engine
+        if: ${{ !cancelled() }}
+        run: |
+          pnpm install --frozen-lockfile
+          cp -r out/plugin/web canvas/dist
+          MOTION_CANVAS_ENGINE="$(pwd -W)/out/plugin/scripts/motion-canvas-engine.exe" PW_CHANNEL=chrome pnpm test:e2e
+      - name: What else kept the machine busy
+        if: ${{ !cancelled() }}
+        shell: powershell
+        run: |
+          Get-Process | Sort-Object CPU -Descending | Select-Object -First 15 | ForEach-Object {
+            $of = (Get-CimInstance Win32_Service -Filter "ProcessId=$($_.Id)").Name -join ' '
+            '{0,7:n0} s  {1} {2}' -f $_.CPU, $_.ProcessName, $of
+          }
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: page-report-windows
+          path: canvas/playwright-report
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Claude Code starts the plugin
+        if: ${{ !cancelled() }}
+        run: |
+          npm install --prefix out/claude @anthropic-ai/claude-code@2.1.353
+          node vendor/canvas-design/plugin/start-check.mjs out/plugin out/claude/node_modules/@anthropic-ai/claude-code/bin/claude.exe
+
+  passed:
+    name: Everything passed
+    # Red until every check has passed on this version, also while the slow ones wait.
+    if: always()
+    needs: [needed, rust, scripts, engine, windows]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "needed $NEEDED, quick $QUICK, slow $SLOW: scripts $SCRIPTS, the slow ones $OTHERS"
+          if [ "$SLOW" = wait ]; then
+            echo '::error::The slow checks run once the pull request has the label "ready to merge".'
+            exit 1
+          fi
+          case "$QUICK" in run) quick=success ;; *) quick=skipped ;; esac
+          case "$SLOW" in run) slow='success success success' ;; *) slow='skipped skipped skipped' ;; esac
+          [ "$NEEDED" = success ] && [ "$SCRIPTS" = "$quick" ] && [ "$OTHERS" = "$slow" ]
+        env:
+          NEEDED: ${{ needs.needed.result }}
+          QUICK: ${{ needs.needed.outputs.quick }}
+          SLOW: ${{ needs.needed.outputs.slow }}
+          SCRIPTS: ${{ needs.scripts.result }}
+          OTHERS: ${{ needs.rust.result }} ${{ needs.engine.result }} ${{ needs.windows.result }}

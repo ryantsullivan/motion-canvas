@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "title": "Parcels that wait for you",
+  "claim": "A parcel locker saves you the wait and the van the detour.",
+  "scenes": [
+    {
+      "id": "nobody-home",
+      "name": "Nobody home",
+      "seconds": 6,
+      "words": "Three in ten parcels come when nobody is home.",
+      "picture": "Ten houses in a row. Three parcels land on doorsteps."
+    },
+    {
+      "id": "the-idea",
+      "name": "The idea",
+      "seconds": 5.5,
+      "words": "The parcel could wait for you.",
+      "picture": "A parcel goes into a locker, and the door closes."
+    },
+    {
+      "id": "how-it-works",
+      "name": "How it works",
+      "seconds": 7,
+      "words": "Order, get a code, and collect it when it suits you.",
+      "picture": "Three steps side by side, one after another."
+    },
+    {
+      "id": "one-stop",
+      "name": "One stop",
+      "seconds": 6.5,
+      "words": "The van stops once, not thirty times.",
+      "picture": "Two maps: a long route to every door, and a short one to the locker."
+    },
+    {
+      "id": "the-ask",
+      "name": "The ask",
+      "seconds": 5,
+      "words": "Choose a locker at checkout.",
+      "picture": "The choice at checkout moves from the door to the locker."
+    }
+  ]
+}

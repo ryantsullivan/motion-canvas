@@ -1,0 +1,57 @@
+{
+  "format": "clip.v1",
+  "version": 3,
+  "title": "Access on day one",
+  "claim": "New starters should get access on day one.",
+  "published": "2026-05-04T10:20:30Z",
+  "madeFrom": "9f2c6e0b7d1a4c58e3f09b6a2d7c1e84",
+  "seconds": 15,
+  "fps": 30,
+  "width": 1920,
+  "height": 1080,
+  "sound": true,
+  "lacks": [],
+  "video": [
+    {
+      "file": "clip.mp4",
+      "type": "video/mp4",
+      "bytes": 1834211
+    },
+    {
+      "file": "clip.webm",
+      "type": "video/webm",
+      "bytes": 1120340
+    }
+  ],
+  "poster": {
+    "file": "poster.png",
+    "type": "image/png",
+    "bytes": 48211
+  },
+  "captions": [
+    {
+      "language": "en",
+      "label": "English",
+      "file": "en.vtt",
+      "type": "text/vtt",
+      "bytes": 612
+    }
+  ],
+  "transcript": {
+    "file": "transcript.txt",
+    "type": "text/plain",
+    "bytes": 214
+  },
+  "scenes": [
+    {
+      "id": "the-wait",
+      "name": "The wait",
+      "at": 0
+    },
+    {
+      "id": "the-ask",
+      "name": "The ask",
+      "at": 11
+    }
+  ]
+}

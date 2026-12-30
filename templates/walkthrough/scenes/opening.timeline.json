@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "tracks": {
+    "title-end": { "enter": { "at": 0.35, "dur": 0.5, "preset": "rise" } },
+    "receipt": { "enter": { "at": 0.5, "dur": 0.7, "preset": "rise" } },
+    "line": { "enter": { "at": 1.1, "dur": 0.3, "preset": "fade", "stagger": 0.15 } },
+    "total": { "enter": { "at": 1.7, "dur": 0.4, "preset": "fade" } }
+  }
+}

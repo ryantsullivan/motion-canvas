@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "tracks": {
+    "question": { "enter": { "at": 0.1, "dur": 0.5, "preset": "rise" } },
+    "question-2": { "enter": { "at": 0.25, "dur": 0.5, "preset": "rise" } },
+    "locker": { "enter": { "at": 0.3, "dur": 0.6, "preset": "rise" } },
+    "parcel": {
+      "enter": { "at": 1.3, "dur": 0.3, "preset": "scale" },
+      "x": [
+        [1.9, -420],
+        [3.1, 0, "in-out"]
+      ],
+      "y": [
+        [1.9, 330],
+        [3.1, 0, "out"]
+      ]
+    },
+    "question-3": { "enter": { "at": 3.1, "dur": 0.5, "preset": "rise" } },
+    "door": {
+      "enter": { "at": 3.3, "dur": 0.05, "preset": "cut" },
+      "origin": [0, 0.5],
+      "scaleX": [
+        [3.3, 0.08],
+        [3.8, 1, "out"]
+      ]
+    }
+  }
+}
