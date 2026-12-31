@@ -19,6 +19,13 @@ import { sync } from '../plugin/design-sync.mjs';
 import { Engine, settingsOf } from '../plugin/engine-client.mjs';
 import { checkNames, findLines, readNames } from '../plugin/names.mjs';
 import { isNewer, publish } from '../plugin/publish.mjs';
+import {
+  noticeable,
+  noteReview,
+  releasedFrom,
+  reviewProblem,
+  whatToReview,
+} from '../plugin/readme.mjs';
 import { assemble, catalogOf, check } from '../plugin/tree.mjs';
 
 let work = '';
@@ -180,6 +187,7 @@ test('publishes a whole and newer plugin to the release branch, and nothing else
   git('repo', 'add', '-A');
   git('repo', 'commit', '-qm', 'Start');
   git('repo', 'remote', 'add', 'origin', join(work, 'origin'));
+  noteReview(canvas.repo, 'Read all of it for the first release.');
   const out = join(work, 'plugin');
   const build = (n: string) => assemble(canvas, out, { ...built(), build: n });
 
@@ -198,6 +206,8 @@ test('publishes a whole and newer plugin to the release branch, and nothing else
   rmSync(join(work, 'repo/routes'), { recursive: true });
   write('repo/README.md', '# Fleet\n');
   build('10');
+  expect(() => publish(canvas, out)).toThrow('changed after the README was last looked at');
+  noteReview(canvas.repo, 'Took the routes out of it.');
   expect(publish(canvas, out)).toBe('0.1.10');
   const files = git('origin', 'ls-tree', '-r', '--name-only', 'release').split('\n');
   expect(files).toContain('web/index.html');
@@ -207,6 +217,83 @@ test('publishes a whole and newer plugin to the release branch, and nothing else
   expect(subjects.split('\n')).toEqual(['Release 0.1.10', 'Release 0.1.9']);
   expect(git('repo', 'status', '--porcelain', '--untracked-files=no')).not.toContain('scripts');
   expect(git('repo', 'worktree', 'list').split('\n')).toHaveLength(1);
+});
+
+test('asks for a look at the README when something changed that a person can notice', () => {
+  const { repo } = fleet();
+  mkdirSync(join(work, 'origin'));
+  git('origin', 'init', '-q', '--bare');
+  git('repo', 'init', '-q', '-b', 'main');
+  git('repo', 'remote', 'add', 'origin', join(work, 'origin'));
+  git('repo', 'add', '-A');
+  git('repo', 'commit', '-qm', 'Start');
+  expect(reviewProblem(repo)).toContain('docs/readme-review.json: missing');
+  expect(whatToReview(repo)).toContain('There is no release yet');
+  expect(() => noteReview(repo, 'ok')).toThrow('Say in a sentence');
+  noteReview(repo, 'Read all of it, and it is right.');
+  expect(reviewProblem(repo)).toBeUndefined();
+
+  // What was released, on a branch of its own as publish makes it.
+  const from = git('repo', 'rev-parse', '--short=12', 'HEAD');
+  const tree = git('repo', 'write-tree');
+  const release = git('repo', 'commit-tree', tree, '-m', `Release 0.1.1 from ${from}`);
+  git('repo', 'push', '-q', 'origin', `${release}:refs/heads/release`);
+
+  // None of these ask for another look.
+  write('repo/docs/PLAN.md', 'Sooner.');
+  write('repo/README.md', '# Fleet canvas\n');
+  write('repo/routes/test/one.json', '{}');
+  git('repo', 'add', '-A');
+  git('repo', 'commit', '-qm', 'Plan');
+  expect(reviewProblem(repo)).toBeUndefined();
+
+  write('repo/routes/two.json', '{}');
+  expect(() => noteReview(repo, 'Named the second route.')).toThrow('routes/two.json');
+  git('repo', 'add', '-A');
+  git('repo', 'commit', '-qm', 'A second route');
+  expect(reviewProblem(repo)).toContain('changed after');
+  const what = whatToReview(repo);
+  expect(what).toContain(`Since "Release 0.1.1 from ${from}"`);
+  expect(what).toMatch(/- \w+ A second route/);
+  expect(what).not.toMatch(/- \w+ Plan/);
+  expect(what).toContain('- routes/two.json');
+  expect(what).toContain('README.md changed too');
+  noteReview(repo, 'Named the second route.');
+  expect(reviewProblem(repo)).toBeUndefined();
+  rmSync(join(repo, 'routes/two.json'));
+  expect(reviewProblem(repo)).toContain('changed after');
+});
+
+test('knows which files a person can notice a change of', () => {
+  const seen = [
+    'skills/new/SKILL.md',
+    '.claude-plugin/plugin.json',
+    '.mcp.json',
+    'crates/fleet/src/lib.rs',
+    'something/new.xyz',
+    'vendor/canvas-design/src/Menu.tsx',
+    'vendor/canvas-design/plugin/engine.sh',
+  ];
+  const unseen = [
+    'README.md',
+    'docs/PLAN.md',
+    '.github/workflows/ci.yml',
+    'canvas/e2e/open.spec.ts',
+    'canvas/src/menu.test.ts',
+    'canvas/vite.page.config.ts',
+    'assets/readme/hero.png',
+    'vendor/canvas-design/VENDORED.json',
+    'vendor/canvas-design/plugin/names.mjs',
+    'vendor/canvas-design/docs/PLUGIN.md',
+  ];
+  expect([...seen, ...unseen].filter(noticeable)).toEqual(seen);
+});
+
+test('knows the commit of a release from both ways to write it down', () => {
+  expect(releasedFrom('Release 0.2.1 from 06f0e12fd5be')).toBe('06f0e12fd5be');
+  const full = 'dd840303732bf0d9ce05f87625c9f8145347d8a1';
+  expect(releasedFrom(`Release 0.3.15 (dd84030)\n\nBuilt from ${full} on main.`)).toBe(full);
+  expect(releasedFrom('Start')).toBeUndefined();
 });
 
 test('takes 0.1.10 for newer than 0.1.9', () => {

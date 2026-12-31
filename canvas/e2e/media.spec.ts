@@ -414,6 +414,27 @@ test('captions are picked on the scene and get another look', async ({ page, eng
   );
 });
 
+test('the last color stays when an earlier one is answered late', async ({ page, engine }) => {
+  await addVideo(page, engine);
+  let late = 0;
+  await page.route('**/api/motion/edit*', async (route) => {
+    // Only the first time, so that it is worked out again on the color after it.
+    if (route.request().postData()?.includes('#222222') && !late++)
+      await new Promise((done) => setTimeout(done, 1000));
+    await route.continue();
+  });
+  await page.getByRole('button', { name: /^Background: / }).click();
+  const other = page.getByRole('textbox', { name: 'Background: another color' });
+  for (const one of ['#222222', '#654321']) await other.fill(one);
+  await expect
+    .poll(() => engine.file('scenes/desk-tour.tsx'), { timeout: 15_000 })
+    .toContain('fill="#654321"');
+  // Long enough for the one that was late to be written after it.
+  await page.waitForTimeout(2000);
+  expect(late).toBeGreaterThan(0);
+  expect(engine.file('scenes/desk-tour.tsx')).toContain('fill="#654321"');
+});
+
 test('what is behind a photo or a video has a color', async ({ page, engine }) => {
   await addVideo(page, engine);
   const color = page.getByRole('button', { name: /^Background: / });

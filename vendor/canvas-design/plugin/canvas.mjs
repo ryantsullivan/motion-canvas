@@ -8,6 +8,7 @@
  *   node scripts/plugin.mjs notices        the licences of what is built in (notices.mjs)
  *   node scripts/plugin.mjs advisories     security notices for what is built in (advisories.mjs)
  *   node scripts/plugin.mjs names          names that must stay out of the repository (names.mjs)
+ *   node scripts/plugin.mjs readme         whether the README was looked at since the last change (readme.mjs)
  *   node scripts/plugin.mjs evals          what the skills name, and the eval suite, with no model (evals.mjs)
  *   node scripts/plugin.mjs windows-tests  tests built on Linux and run on Windows (windows-tests.mjs)
  *   node scripts/plugin.mjs publish        only for the release workflow (publish.mjs)
@@ -18,6 +19,7 @@ import { runEvalCheck } from './evals.mjs';
 import { checkNames } from './names.mjs';
 import { writeNotices } from './notices.mjs';
 import { publish } from './publish.mjs';
+import { reviewReadme } from './readme.mjs';
 import { checkRelease } from './release-check.mjs';
 import { assemble } from './tree.mjs';
 import * as windowsTests from './windows-tests.mjs';
@@ -118,6 +120,9 @@ export async function run(canvas, argv = process.argv.slice(2)) {
     case 'names':
       ok = checkNames(canvas.repo, args);
       break;
+    case 'readme':
+      ok = reviewReadme(canvas.repo, args);
+      break;
     case 'evals':
       ok = runEvalCheck(resolve(args[0] ?? canvas.repo), canvas.evals);
       break;
@@ -132,7 +137,7 @@ export async function run(canvas, argv = process.argv.slice(2)) {
     }
     default:
       throw new Error(
-        'Say which: assemble, check, publish, notices, advisories, names, evals or windows-tests',
+        'Say which: assemble, check, publish, notices, advisories, names, readme, evals or windows-tests',
       );
   }
   if (!ok) process.exitCode = 1;

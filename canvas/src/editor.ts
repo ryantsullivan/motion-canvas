@@ -2088,7 +2088,12 @@ export class Editor {
     if (this.state.typing) this.post?.({ type: 'typed' });
   };
 
-  /** Edit the scene's code, and what else belongs to the same step. */
+  /** The last edit of each scene that was asked for. */
+  private lastEdits = new Map<string, Promise<unknown>>();
+  /**
+   * Edit the scene's code, and what else belongs to the same step. The edits of a scene are done in the order in
+   * which they were asked for, so that of two colors for one thing the last one stays.
+   */
   async edit(
     scene: string,
     edits: studio.Edit[],
@@ -2097,7 +2102,12 @@ export class Editor {
     seen = this.seenFor(scene, edits.flatMap(studio.idsOf)),
   ): Promise<studio.Edited | null> {
     this.underway++;
+    const before = this.lastEdits.get(scene);
+    let done = () => {};
+    const mine = new Promise<void>((over) => (done = over));
+    this.lastEdits.set(scene, mine);
     try {
+      await before;
       for (;;) {
         // What was asked while the connection is away is done when it is back.
         await this.ready();
@@ -2125,6 +2135,8 @@ export class Editor {
       return null;
     } finally {
       this.underway--;
+      done();
+      if (this.lastEdits.get(scene) === mine) this.lastEdits.delete(scene);
     }
   }
 

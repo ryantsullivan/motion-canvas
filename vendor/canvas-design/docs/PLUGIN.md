@@ -31,6 +31,7 @@ no packages. The type `Canvas` in `plugin/canvas.mjs` says what the file can hol
 | `notices [--check]`                     | Writes `THIRD-PARTY-NOTICES.txt`, with the parts of the compilers that are linked in              |
 | `advisories`                            | Fails when a security notice is out for a crate or package that is built in                       |
 | `names [--stdin]`                       | Finds names that must stay out of the repository                                                  |
+| `readme [--check]`                      | Says whether the README was looked at since the plugin last changed, and what to hold it against  |
 | `evals [<plugin folder>]`               | The eval suite and what the skills name, with no model: every tool, command and file has to exist |
 | `windows-tests build <folder>`, `run …` | Builds the tests for Windows on Linux, and runs them there                                        |
 | `publish <folder> [--dry-run]`          | Makes it the next commit of the `release` branch. Only the release workflow runs it               |
@@ -42,7 +43,8 @@ no packages. The type `Canvas` in `plugin/canvas.mjs` says what the file can hol
   that this repository keeps of itself (`pnpm notices`).
 - `names` reads the list from the secret `FORBIDDEN_TERMS`; [Names that must stay out](#names-that-must-stay-out) says how
   to set it. `findLines` takes `code` for minified files.
-- `publish` refuses a version that is not newer than the published one.
+- `publish` refuses a version that is not newer than the published one, and a plugin that changed after its README was
+  last looked at. [The README before a release](#the-readme-before-a-release) says what to do.
 - A release assembles with `--require-built --for-windows`. Files that must not be missing beyond the usual ones, such
   as `LICENSE`, go in `needs`.
 - `evals` is for a suite with mocked tools in `evals/mocks`. What differs goes in `evals` of `scripts/plugin.mjs`: the name of
@@ -51,6 +53,27 @@ no packages. The type `Canvas` in `plugin/canvas.mjs` says what the file can hol
 - `scripts/design-sync.mjs` of a canvas calls `sync` in `plugin/design-sync.mjs`.
 
 A canvas that moves over deletes its own copies, and keeps the tests of what is particular to it.
+
+## The README before a release
+
+The documentation site and the page of the suite are made from the README, so a release waits until somebody has held
+it against what changed. The AI that prepares the release can do that:
+
+1. `node scripts/plugin.mjs readme` lists the commits and files since the last release that a person can notice.
+2. Correct what no longer fits in `README.md`, its pictures and `site/site.json`. Often that is nothing.
+3. `node scripts/plugin.mjs readme --reviewed "<what you looked at, and what you found or changed>"` notes it in
+   `docs/readme-review.json`. Commit that file with the change.
+
+The note holds a digest of the files whose change a person can notice. Tests, evals, `docs/`, `scripts/` and the like do
+not count. `publish` fails when the digest is an older one. Do the review last, after bringing main in. When two pull
+requests both have a note, the second one is in conflict: bring main in, look at both changes, and note it again.
+
+- **A canvas that releases by hand** needs nothing more than `publish`.
+- **A canvas that releases on each merge, or publishes with a workflow of its own**, runs
+  `node scripts/plugin.mjs readme --check` among the checks of a pull request that is ready to merge, and again before
+  it publishes. It needs no history, no packages and no network.
+- **A canvas whose `scripts/plugin.mjs` does not call `run`** uses
+  `node vendor/canvas-design/plugin/readme.mjs . [--check | --reviewed "…"]`.
 
 ## Names that must stay out
 
