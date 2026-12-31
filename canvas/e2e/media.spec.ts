@@ -448,6 +448,7 @@ test('the last color stays when an earlier one is answered late', async ({ page,
   await other.fill('#222222');
   await page.keyboard.press('Escape');
   await page.keyboard.press('ControlOrMeta+z');
+  await expect(other).toHaveCount(0);
   await page.getByRole('button', { name: /^Background: / }).click();
   await other.fill('#fedcba');
   // Pictures of scenes can be asked for before it.

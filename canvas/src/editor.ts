@@ -1642,7 +1642,7 @@ export class Editor {
   atRest = async (): Promise<boolean> => {
     const { scene, elements } = this.state;
     if (scene === null || !elements.some((id) => this.trackOf(id))) return true;
-    if (!this.resting) {
+    if (!this.resting || this.state.playing) {
       this.pause();
       this.rest(scene);
       this.tick();

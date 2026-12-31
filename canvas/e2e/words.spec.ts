@@ -493,6 +493,31 @@ test('a size that is typed is the size it has, also while it arrives', async ({ 
   expect(code(engine)).toContain('rx={200}');
 });
 
+test('a size that is typed counts from the size at rest when the scene begins to play', async ({
+  page,
+  engine,
+}) => {
+  await put(page, 'Circle');
+  await expect.poll(() => code(engine)).toContain('<ellipse');
+  await page.getByRole('combobox', { name: 'How it arrives' }).selectOption('scale');
+  const play = page.getByRole('button', { name: 'Play', exact: true });
+  const wide = page.getByRole('textbox', { name: 'Width, pixels' });
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  await expect(play).toBeVisible();
+  // Just as it begins to arrive.
+  const ruler = page.locator('.mc-ruler .mc-line-track');
+  const { width } = (await ruler.boundingBox())!;
+  await ruler.click({ position: { x: width * 0.03, y: 6 } });
+  await expect(wide).toHaveValue('');
+  await wide.fill('400');
+  // What was changed plays by itself, also after someone went on to the next field.
+  await play.evaluate((button: HTMLElement) => button.click());
+  await wide.press('Enter');
+  await expect.poll(() => code(engine)).toMatch(/ rx=\{(?!160)/);
+  expect(code(engine)).toContain('rx={200}');
+  await expect(play).toBeVisible();
+});
+
 test('the background has its color beside the scene', async ({ page, engine }) => {
   await put(page, 'Circle');
   await expect.poll(() => code(engine)).toContain('<ellipse');

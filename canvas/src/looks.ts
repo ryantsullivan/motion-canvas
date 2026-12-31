@@ -438,7 +438,9 @@ export async function placeAt(editor: Editor, to: Partial<Rect>) {
   const { elements } = editor.getState();
   if (editor.nudges.underway) await editor.nudges.rest();
   // The number is for where it comes to, and the playhead goes there to show it.
-  const there = !onItsWay(editor, editor.getState()) || (await editor.atRest());
+  // While it plays, what is known is from before that.
+  const now = editor.getState();
+  const there = !(now.playing || onItsWay(editor, now)) || (await editor.atRest());
   if (editor.getState().elements.join() !== elements.join())
     return editor.say('That number was not taken, because something else was picked meanwhile.');
   const area = areaOf(editor, editor.getState());
