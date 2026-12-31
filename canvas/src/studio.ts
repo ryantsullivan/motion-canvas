@@ -295,6 +295,14 @@ export async function giveFile(file: File, of: string, folder?: string) {
 export const templates = () => ask<{ templates: Template[] }>(at('templates'));
 export const templateCardUrl = (template: string, scene: string) =>
   at('templates/card', { template, scene });
+/** Give the engine changes that it has not confirmed while the page goes away. It may have them, which is fine. */
+export const keepChanges = (path: string, update: Uint8Array<ArrayBuffer>) =>
+  void send(at('changes', { path }), {
+    method: 'POST',
+    headers: { 'content-type': 'application/octet-stream' },
+    body: update,
+    keepalive: true,
+  }).catch(() => {});
 /** Put words into the clip while the page goes away, which hears no answer any more. */
 export const keepWords = (path: string, scene: string, seen: string, edits: Edit[]) =>
   void send(at('words'), {

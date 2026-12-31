@@ -378,6 +378,36 @@ test('words typed beside the scene show at once, and are kept without leaving th
   await expect(scene(page).getByText('gone at once')).toBeVisible();
 });
 
+test('a change that is on its way to the engine is kept when the page closes', async ({
+  page,
+  engine,
+}) => {
+  let held = false;
+  await page.routeWebSocket(/\/ws/, (page) => {
+    const server = page.connectToServer();
+    // As if the page was gone before the last of it was sent.
+    page.onMessage((message) => {
+      if (!held) server.send(message);
+    });
+  });
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.reload();
+  await put(page, 'Heading');
+  await expect(scene(page).locator('.typing')).toBeFocused();
+  await page.keyboard.type('Before');
+  await leave(page);
+  await expect.poll(() => code(engine)).toContain('Before');
+  held = true;
+  const edited = page.waitForResponse('**/api/motion/edit*');
+  await page.getByRole('textbox', { name: 'Words', exact: true }).fill('After');
+  await edited;
+  await page.waitForTimeout(500);
+  expect(code(engine)).toContain('Before');
+  held = false;
+  await page.goto('about:blank');
+  await expect.poll(() => code(engine)).toContain('>After<');
+});
+
 test('other scripts and emoji come from fonts that are in the video too', async ({
   page,
   engine,

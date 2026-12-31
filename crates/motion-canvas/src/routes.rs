@@ -14,7 +14,8 @@ use canvas_engine::axum::http::{HeaderMap, HeaderName, StatusCode, header};
 use canvas_engine::axum::response::{IntoResponse, Response};
 use canvas_engine::axum::routing::{get, post};
 use canvas_engine::axum::{Json, Router};
-use canvas_engine::yrs::Transact;
+use canvas_engine::yrs::updates::decoder::Decode;
+use canvas_engine::yrs::{Transact, Update};
 use canvas_engine::{Engine, ToolError, doc_key};
 use clip_model::{Clip, PUBLISHED, version_number};
 use clip_speech::models;
@@ -77,6 +78,7 @@ pub fn router(module: MotionModule, engine: Arc<Engine>) -> Router {
         .route("/compile", post(compile).layer(DefaultBodyLimit::max(ROWS)))
         .route("/edit", post(edit))
         .route("/words", post(keep_words))
+        .route("/changes", post(keep_changes))
         .route("/copy", post(copy))
         .route("/media", get(media).post(add_media))
         .route("/media/all", get(all_media))
@@ -592,6 +594,26 @@ async fn keep_words(
         let mut to = from.clone();
         to.files.insert(file, edited.source);
         crate::live::change(&mut txn, &from, &to);
+        Ok(Json(json!({})))
+    })
+    .await?
+}
+
+/// Take changes that a page had sent and nobody had confirmed when it was left, as the person's. Those that did
+/// arrive are the same ones, so they change nothing twice.
+async fn keep_changes(
+    State(served): State<Served>,
+    Query(of): Query<Which>,
+    update: Bytes,
+) -> Result<Json<Value>, Failed> {
+    let live = served.module.open(&served.engine, &clip_path(&of.path)?).await?;
+    let doc = live.doc().clone();
+    blocking(move || {
+        let bad = |_| Failed::new(StatusCode::BAD_REQUEST, "These changes cannot be read.");
+        let update = Update::decode_v1(&update).map_err(bad)?;
+        let mut txn = doc.transact_mut_with(PERSON);
+        txn.apply_update(update)
+            .map_err(|_| Failed::new(StatusCode::BAD_REQUEST, "These changes do not fit."))?;
         Ok(Json(json!({})))
     })
     .await?

@@ -44,6 +44,8 @@ export interface Shared {
 export interface Link {
   readonly doc: Y.Doc;
   share(selection: Shared): void;
+  /** What the person changed that the engine has not confirmed yet. */
+  unconfirmed(): Uint8Array<ArrayBuffer> | null;
   close(): void;
 }
 
@@ -73,6 +75,7 @@ export function connect(
   let shared: Shared | null = null;
 
   let unsent: Unsent | null = null;
+  let updates: Uint8Array[] = [];
 
   const open = () => {
     const fresh = new Y.Doc();
@@ -88,6 +91,7 @@ export function connect(
     mine.awareness.setLocalStateField('user', { name: 'You', kind: 'person' });
     if (shared) mine.awareness.setLocalStateField('selection', shared);
     let synced = false;
+    updates = [];
     mine.awareness.on('change', () => {
       if (provider === mine) on.claude(claudeAtWork(mine.awareness.getStates().values()));
     });
@@ -108,8 +112,9 @@ export function connect(
     fresh.on('beforeTransaction', (change: Y.Transaction) => {
       if (synced && change.origin !== mine && asked === 0) before = snapshot(fresh);
     });
-    fresh.on('update', (_update: Uint8Array, origin: unknown) => {
+    fresh.on('update', (update: Uint8Array, origin: unknown) => {
       if (!synced || origin === mine || provider !== mine) return;
+      updates.push(update);
       const e = encoding.createEncoder();
       encoding.writeVarUint(e, 0);
       sync.writeSyncStep1(e, fresh);
@@ -127,8 +132,10 @@ export function connect(
       read(e, d, ...rest);
       if (!answer || !waited || provider !== mine) return;
       clearTimeout(patience);
-      if (--asked === 0) on.state('connected');
-      else patience = setTimeout(() => mine.ws?.close(), PATIENCE);
+      if (--asked === 0) {
+        updates = [];
+        on.state('connected');
+      } else patience = setTimeout(() => mine.ws?.close(), PATIENCE);
     };
     mine.on('status', ({ status }: { status: string }) => {
       if (provider !== mine || status === 'connected') return;
@@ -152,6 +159,7 @@ export function connect(
       shared = selection;
       provider.awareness.setLocalStateField('selection', shared);
     },
+    unconfirmed: () => (updates.length ? new Uint8Array(Y.mergeUpdates(updates)) : null),
     close() {
       closed = true;
       provider.destroy();

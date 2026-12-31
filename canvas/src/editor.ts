@@ -1905,9 +1905,14 @@ export class Editor {
     early.open = true;
     if (early.over) this.stopTyping();
   };
-  /** The page is left: what is typed and not in the code yet goes to the engine, which puts it there. */
+  /**
+   * The page is left. What is on its way to the engine may not get there with the connection, so it is sent again,
+   * and what is typed and not in the code yet goes to the engine too, which puts it there.
+   */
   leaves = () => {
     if (this.state.scene !== null) sessionStorage.setItem(this.path, this.state.scene);
+    const update = this.link.unconfirmed();
+    if (update) studio.keepChanges(this.path, update);
     for (const words of [this.words ?? this.left, this.aside]) {
       // What is on its way to the code goes too, since the page may not hear the answer any more.
       if (!words?.last || words.last.text === words.kept) continue;
