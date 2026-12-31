@@ -208,7 +208,8 @@ once, when the review is done and main has just been merged into the branch. The
 commits that the branch lacks.
 
 `scripts/needed-checks.mjs` leaves out what has passed: a commit with the same files as one that passed, which is what
-a squash merge puts on main, and one that differs from it only in words (`docs/`, the README and its pictures). The job
+a squash merge puts on main, and one that differs from it only in words (`docs/`, `site/`, the README and its
+pictures). The job
 "Everything passed" is red until all checks have passed on that version, also while the slow ones wait. Merge only
 when it is green.
 

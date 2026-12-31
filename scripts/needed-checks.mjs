@@ -18,8 +18,8 @@ import { fileURLToPath } from 'node:url';
 export const READY = 'ready to merge';
 /** The last job, which is green only when every check has passed. */
 export const GATE = 'Everything passed';
-/** Files that only people read. The quick checks hold their format and links. */
-const WORDS = [/^docs\//, /^(README|CLAUDE)\.md$/, /^assets\/readme\//];
+/** Files that only people read, the text of the documentation site among them. The quick checks hold their format and links. */
+const WORDS = [/^docs\//, /^(README|CLAUDE)\.md$/, /^assets\/readme\//, /^site\//];
 /** How far back a commit that passed is looked for. */
 const FAR = 30;
 
