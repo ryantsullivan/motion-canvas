@@ -403,9 +403,10 @@ test('a change that is on its way to the engine is kept when the page closes', a
   await edited;
   await page.waitForTimeout(500);
   expect(code(engine)).toContain('Before');
-  held = false;
+  // And more that is in no code yet, which goes on top of that.
+  await page.getByRole('textbox', { name: 'Words', exact: true }).pressSequentially(' all');
   await page.goto('about:blank');
-  await expect.poll(() => code(engine)).toContain('>After<');
+  await expect.poll(() => code(engine)).toContain('>After all<');
 });
 
 test('other scripts and emoji come from fonts that are in the video too', async ({

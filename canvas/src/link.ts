@@ -46,6 +46,8 @@ export interface Link {
   share(selection: Shared): void;
   /** What the person changed that the engine has not confirmed yet. */
   unconfirmed(): Uint8Array<ArrayBuffer> | null;
+  /** Until the page has all that the engine has now, or the connection is lost. */
+  heard(): Promise<void>;
   close(): void;
 }
 
@@ -76,6 +78,10 @@ export function connect(
 
   let unsent: Unsent | null = null;
   let updates: Uint8Array[] = [];
+  /** Ask the engine where it stands, over the connection that is open. */
+  let ask = () => {};
+  const hearing: (() => void)[] = [];
+  const isHeard = () => hearing.splice(0).forEach((done) => done());
 
   const open = () => {
     const fresh = new Y.Doc();
@@ -91,7 +97,6 @@ export function connect(
     mine.awareness.setLocalStateField('user', { name: 'You', kind: 'person' });
     if (shared) mine.awareness.setLocalStateField('selection', shared);
     let synced = false;
-    updates = [];
     mine.awareness.on('change', () => {
       if (provider === mine) on.claude(claudeAtWork(mine.awareness.getStates().values()));
     });
@@ -100,6 +105,8 @@ export function connect(
       synced = true;
       const carried = unsent;
       unsent = null;
+      // What the last connection was lost with is about to be made again here.
+      updates = [];
       on.state('connected');
       on.opened(fresh, carried);
     });
@@ -110,11 +117,15 @@ export function connect(
     let before: Snapshot | null = null;
     let patience: ReturnType<typeof setTimeout> | undefined;
     fresh.on('beforeTransaction', (change: Y.Transaction) => {
-      if (synced && change.origin !== mine && asked === 0) before = snapshot(fresh);
+      if (synced && change.origin !== mine && !updates.length) before = snapshot(fresh);
     });
     fresh.on('update', (update: Uint8Array, origin: unknown) => {
       if (!synced || origin === mine || provider !== mine) return;
       updates.push(update);
+      ask();
+    });
+    ask = () => {
+      if (!synced || provider !== mine) return isHeard();
       const e = encoding.createEncoder();
       encoding.writeVarUint(e, 0);
       sync.writeSyncStep1(e, fresh);
@@ -123,7 +134,7 @@ export function connect(
         on.state('saving');
         patience = setTimeout(() => mine.ws?.close(), PATIENCE);
       }
-    });
+    };
     const read = mine.messageHandlers[0]!;
     mine.messageHandlers[0] = (e, d, ...rest) => {
       const answer = decoding.peekVarUint(d) === sync.messageYjsSyncStep2;
@@ -135,6 +146,7 @@ export function connect(
       if (--asked === 0) {
         updates = [];
         on.state('connected');
+        isHeard();
       } else patience = setTimeout(() => mine.ws?.close(), PATIENCE);
     };
     mine.on('status', ({ status }: { status: string }) => {
@@ -142,9 +154,10 @@ export function connect(
       // A part of the clip can have come before the connection broke, and must not meet the whole one.
       if (!synced && !fresh.store.clients.size) return;
       clearTimeout(patience);
-      if (asked > 0 && before) unsent = { before, after: snapshot(fresh) };
+      if (updates.length && before) unsent = { before, after: snapshot(fresh) };
       // Lost after a sync: keep the last view and start again on a fresh document.
       on.state('offline');
+      isHeard();
       on.claude(null);
       mine.destroy();
       if (!closed) open();
@@ -160,8 +173,14 @@ export function connect(
       provider.awareness.setLocalStateField('selection', shared);
     },
     unconfirmed: () => (updates.length ? new Uint8Array(Y.mergeUpdates(updates)) : null),
+    heard: () =>
+      new Promise((done) => {
+        hearing.push(done);
+        ask();
+      }),
     close() {
       closed = true;
+      isHeard();
       provider.destroy();
     },
   };

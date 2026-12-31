@@ -1,6 +1,7 @@
 // What the page asks the engine over HTTP. Compiling and editing are pure functions of the code, so the
 // page puts the answer into its own live clip, and undo has it as the person's.
 import type { EmbedVideo } from '@canvas/design';
+import { toBase64 } from 'lib0/buffer';
 import type { Caption } from './captions';
 import type { Finding } from './rows';
 import type { Look } from './protocol';
@@ -250,8 +251,11 @@ async function send(url: string, options?: RequestInit): Promise<Response> {
 }
 
 async function answered<T>(response: Response): Promise<T> {
-  const answer = (await response.json().catch(() => null)) as
-    (T & { message?: string; refused?: { message: string } }) | null;
+  const answer = (await response.json().catch((error: unknown) => {
+    // The rest of the answer did not come.
+    if (!(error instanceof SyntaxError)) throw new Away(STOPPED);
+    return null;
+  })) as (T & { message?: string; refused?: { message: string } }) | null;
   if (answer?.refused) throw new Refused(answer.refused.message);
   if (!response.ok || answer === null) throw new Refused(answer?.message ?? STOPPED);
   return answer;
@@ -295,22 +299,31 @@ export async function giveFile(file: File, of: string, folder?: string) {
 export const templates = () => ask<{ templates: Template[] }>(at('templates'));
 export const templateCardUrl = (template: string, scene: string) =>
   at('templates/card', { template, scene });
-/** Give the engine changes that it has not confirmed while the page goes away. It may have them, which is fine. */
-export const keepChanges = (path: string, update: Uint8Array<ArrayBuffer>) =>
-  void send(at('changes', { path }), {
-    method: 'POST',
-    headers: { 'content-type': 'application/octet-stream' },
-    body: update,
-    keepalive: true,
-  }).catch(() => {});
-/** Put words into the clip while the page goes away, which hears no answer any more. */
-export const keepWords = (path: string, scene: string, seen: string, edits: Edit[]) =>
-  void send(at('words'), {
+/** What browsers send for a page that is gone: 64 KiB in all. */
+const MOST_LEFT = 60_000;
+/** Words that a page still had, as edits of the code `seen`. */
+export interface LeftWords {
+  scene: string;
+  seen: string;
+  edits: Edit[];
+}
+/**
+ * Give the engine what it has not confirmed, and the words that are in no code yet, while the page goes away, which
+ * hears no answer any more. It goes together, since the words come after the changes.
+ */
+export function leaveWith(path: string, update: Uint8Array | null, words: LeftWords[]) {
+  const whole = { path, words, ...(update && { update: toBase64(update) }) };
+  const most = JSON.stringify(whole);
+  const bytes = (text: string) => new Blob([text]).size;
+  // Where not all of it can go for sure, the words do, and otherwise it may still get there.
+  const body = bytes(most) > MOST_LEFT && words.length ? JSON.stringify({ path, words }) : most;
+  void send(at('left'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ path, scene, seen, edits }),
-    keepalive: true,
+    body,
+    keepalive: bytes(body) <= MOST_LEFT,
   }).catch(() => {});
+}
 /** The look of the clip, or of the clip with a suggestion. */
 export const kit = (path: string, suggestion?: string) =>
   ask<Kit>(at('kit', suggestion === undefined ? { path } : { path, suggestion }));
@@ -349,7 +362,8 @@ export interface Taken {
   left: { undo: number; redo: number };
 }
 export const step = (path: string, way: 'undo' | 'redo', by?: 'claude') =>
-  ask<Taken>(at(way), { path, by });
+  // Later changes wait for it.
+  ask<Taken>(at(way), { path, by }, AbortSignal.timeout(30_000));
 /** What each open suggestion makes of the clip as it is, and all of them together. */
 export const suggested = (path: string) =>
   ask<{ order: string[]; each: Record<string, Worked>; all: Set[] }>(at('suggestions', { path }));
