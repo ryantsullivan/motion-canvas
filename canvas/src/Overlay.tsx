@@ -407,7 +407,7 @@ export function Overlay({ groups, bar }: { groups: MenuEntry[][]; bar: BarComman
           onKeyDown={nudge}
           onDoubleClick={(e) => {
             const caption = captionUnder(e);
-            if (caption !== null) return editor.typeCue(caption);
+            if (caption !== null) return void editor.typeCue(caption);
             const top = under(e).at(-1);
             // A press on the background is on the scene. Two of them pick it, to give it a color.
             if (top && behind(top)) editor.select([top.id]);

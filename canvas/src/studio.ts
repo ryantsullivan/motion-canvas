@@ -1,6 +1,7 @@
 // What the page asks the engine over HTTP. Compiling and editing are pure functions of the code, so the
 // page puts the answer into its own live clip, and undo has it as the person's.
 import type { EmbedVideo } from '@canvas/design';
+import { toBase64 } from 'lib0/buffer';
 import type { Caption } from './captions';
 import type { Finding } from './rows';
 import type { Look } from './protocol';
@@ -250,8 +251,11 @@ async function send(url: string, options?: RequestInit): Promise<Response> {
 }
 
 async function answered<T>(response: Response): Promise<T> {
-  const answer = (await response.json().catch(() => null)) as
-    (T & { message?: string; refused?: { message: string } }) | null;
+  const answer = (await response.json().catch((error: unknown) => {
+    // The rest of the answer did not come.
+    if (!(error instanceof SyntaxError)) throw new Away(STOPPED);
+    return null;
+  })) as (T & { message?: string; refused?: { message: string } }) | null;
   if (answer?.refused) throw new Refused(answer.refused.message);
   if (!response.ok || answer === null) throw new Refused(answer?.message ?? STOPPED);
   return answer;
@@ -295,14 +299,48 @@ export async function giveFile(file: File, of: string, folder?: string) {
 export const templates = () => ask<{ templates: Template[] }>(at('templates'));
 export const templateCardUrl = (template: string, scene: string) =>
   at('templates/card', { template, scene });
-/** Put words into the clip while the page goes away, which hears no answer any more. */
-export const keepWords = (path: string, scene: string, seen: string, edits: Edit[]) =>
-  void send(at('words'), {
+/** What browsers send for a page that is gone: 64 KiB in all. */
+const MOST_LEFT = 60_000;
+/** Tells one version of a scene's code from another, as `mark_of` in the engine does: its bytes, and FNV-1a of them. */
+export function markOf(code: string): string {
+  const bytes = new TextEncoder().encode(code);
+  const hash = bytes.reduce((hash, byte) => Math.imul(hash ^ byte, 0x01000193) >>> 0, 0x811c9dc5);
+  return `${bytes.length}-${hash.toString(16)}`;
+}
+/** Words that a page still had, as edits of the code `seen`. */
+export interface LeftWords {
+  scene: string;
+  seen: string;
+  edits: Edit[];
+}
+/**
+ * Give the engine what it has not confirmed, and the words that are in no code yet, while the page goes away, which
+ * hears no answer any more. It goes together, since the words come after the changes.
+ */
+export function leaveWith(path: string, update: Uint8Array | null, words: LeftWords[]) {
+  const changes = update && { update: toBase64(update) };
+  const bytes = (text: string) => new Blob([text]).size;
+  // The mark of the code in place of all of it, which does as long as the engine has the same code.
+  const brief = words.map(({ scene, seen, edits }) => ({ scene, mark: markOf(seen), edits }));
+  // As much as goes for sure. Where nothing does, all of it may still get there.
+  const ways = [
+    { path, words, ...changes },
+    { path, words: brief, ...changes },
+    ...(words.length
+      ? [
+          { path, words },
+          { path, words: brief },
+        ]
+      : []),
+  ].map((way) => JSON.stringify(way));
+  const body = ways.find((way) => bytes(way) <= MOST_LEFT) ?? ways[0]!;
+  void send(at('left'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ path, scene, seen, edits }),
-    keepalive: true,
+    body,
+    keepalive: bytes(body) <= MOST_LEFT,
   }).catch(() => {});
+}
 /** The look of the clip, or of the clip with a suggestion. */
 export const kit = (path: string, suggestion?: string) =>
   ask<Kit>(at('kit', suggestion === undefined ? { path } : { path, suggestion }));
@@ -319,7 +357,8 @@ export const idsOf = (edit: Edit): string[] =>
   'ids' in edit ? edit.ids : 'id' in edit ? [edit.id] : [];
 /** `seen` is the code that the ids are from, when it is not this one. */
 export const edit = (scene: string, source: string, edits: Edit[], seen?: string) =>
-  ask<Edited>(at('edit'), { scene, source, edits, seen });
+  // Later edits of the scene wait for this one, so without an answer it is asked for again.
+  ask<Edited>(at('edit'), { scene, source, edits, seen }, AbortSignal.timeout(30_000));
 export interface Copied {
   imports: Edit[];
   /** `ids` are those it had, inside it too, and the ones it has now. */
@@ -340,7 +379,8 @@ export interface Taken {
   left: { undo: number; redo: number };
 }
 export const step = (path: string, way: 'undo' | 'redo', by?: 'claude') =>
-  ask<Taken>(at(way), { path, by });
+  // Later changes wait for it.
+  ask<Taken>(at(way), { path, by }, AbortSignal.timeout(30_000));
 /** What each open suggestion makes of the clip as it is, and all of them together. */
 export const suggested = (path: string) =>
   ask<{ order: string[]; each: Record<string, Worked>; all: Set[] }>(at('suggestions', { path }));

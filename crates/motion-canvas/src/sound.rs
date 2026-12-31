@@ -632,12 +632,14 @@ impl MotionModule {
             // One that is cut off at the end of the clip still plays.
             let silent =
                 |p: &&Problem| touched.contains(&p.cue) && !p.message.starts_with("The clip ends");
-            match problems.iter().find(silent) {
-                Some(problem) => err(format!(
-                    "Nothing was changed. The sound `{}` would not play. {}",
-                    problem.cue, problem.message
-                )),
-                None => Ok(said(&contents, &problems)),
+            // All of them, so that one more call is enough.
+            let wrong = problems.iter().filter(silent).map(|problem| {
+                format!("The sound `{}` would not play. {}", problem.cue, problem.message)
+            });
+            let wrong: Vec<_> = wrong.collect();
+            match wrong.is_empty() {
+                true => Ok(said(&contents, &problems)),
+                false => err(format!("Nothing was changed. {}", wrong.join(" "))),
             }
         });
         let problems = mixed.await??;

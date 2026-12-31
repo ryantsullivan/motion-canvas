@@ -81,7 +81,7 @@ pub fn specs() -> Vec<ToolSpec> {
                     "scene": scene.clone(),
                     "element": { "type": "string", "description": "The id of the chart. For a new one, the id it gets." },
                     "chart": { "enum": READERS, "description": "The kind of a new chart." },
-                    "props": { "type": "object", "description": "What the chart shows: `label` and `value` (columns; `value` can be a list for all but Donut, Waterfall and CountUp), `pick` (the one the scene is about), `states` (a list of { rows, label, value } that it changes between with `--state` on its track), `x`, `y`, `width`, `height`, and `size` of its words. BarChart: `stacked`, `direction`. Waterfall: `totals`. CountUp: `row`, `before`, `after`. ValueStrip: `row`. DataTable: `columns`. Null takes one away." }
+                    "props": { "type": "object", "description": "What the chart shows: `label` and `value` (columns; `value` can be a list for all but Donut, Waterfall and CountUp), `pick` (the one the scene is about), `states` (a list of { rows, label, value } that it changes between with `--state` on its track), `x`, `y`, `width`, `height`, and `size` of its words. BarChart: `stacked`, `direction`. Waterfall: `totals`. CountUp: `row`, `before`, `after`, `fill` for its color, and no `width` or `height`: `x` is its middle and `y` the line that it stands on. ValueStrip: `row`. DataTable: `columns`. Null takes one away." }
                 },
                 "required": ["path", "file"]
             }),

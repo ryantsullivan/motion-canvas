@@ -134,6 +134,13 @@ A clip that only fades words and charts in is a slide show. Before you write a s
   for each thing you draw (`crust`, `crustShade`, `night`). Scenes use them by name, as `color.crust`.
 - **Count in things.** When a number is small enough to draw, about 200 at most, draw that many of them, let
   some go, and count beside it. A chart can be stacks of the thing itself, with its rows from `../data/`.
+  Every copy is drawn again for every frame, so give a small one three or four shapes and no face, or an export takes
+  minutes. Where the camera is near, draw only the copies in the frame. `check` says when a scene is slow.
+- **People are one part** with props for how they sit or stand, how they feel and what they look like. A round head, a
+  soft body, arms and legs as thick lines with round ends, two eyes and a mouth are enough: the pose and the mouth
+  tell the mood. Let them differ in hair, skin, clothes and age, as people do.
+- **Nothing passes over the words.** `check` does not see that, so `look` at the moments at which something moves
+  near them.
 - **Carry something over.** Let a clock, a shelf or the things on it stay in place from one scene to the next
   and change there. When the story turns, change the ground color too. The next scene can open in a
   circle from the thing that causes the turn: `"begins": { "with": "circle", "seconds": 0.7, "x": 1200, "y": 400 }`.

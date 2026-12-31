@@ -1,5 +1,5 @@
 // What a person does first: words, charts and music in a clip that has nothing yet.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { sound } from './axe';
@@ -378,6 +378,59 @@ test('words typed beside the scene show at once, and are kept without leaving th
   await expect(scene(page).getByText('gone at once')).toBeVisible();
 });
 
+test('a change that is on its way to the engine is kept when the page closes', async ({
+  page,
+  engine,
+}) => {
+  let held = false;
+  await page.routeWebSocket(/\/ws/, (page) => {
+    const server = page.connectToServer();
+    // As if the page was gone before the last of it was sent.
+    page.onMessage((message) => {
+      if (!held) server.send(message);
+    });
+  });
+  page.on('dialog', (dialog) => void dialog.accept());
+  await page.reload();
+  await put(page, 'Heading');
+  await expect(scene(page).locator('.typing')).toBeFocused();
+  await page.keyboard.type('Before');
+  await leave(page);
+  await expect.poll(() => code(engine)).toContain('Before');
+  held = true;
+  const edited = page.waitForResponse('**/api/motion/edit*');
+  await page.getByRole('textbox', { name: 'Words', exact: true }).fill('After');
+  await edited;
+  await page.waitForTimeout(500);
+  expect(code(engine)).toContain('Before');
+  // And more that is in no code yet, which goes on top of that.
+  await page.getByRole('textbox', { name: 'Words', exact: true }).pressSequentially(' all');
+  await page.goto('about:blank');
+  await expect.poll(() => code(engine)).toContain('>After all<');
+});
+
+test('words are kept in a scene with very long code when the page closes', async ({
+  page,
+  engine,
+}) => {
+  await put(page, 'Heading');
+  await expect(scene(page).locator('.typing')).toBeFocused();
+  await page.keyboard.type('Before');
+  await leave(page);
+  await expect.poll(() => code(engine)).toContain('>Before<');
+  // Longer than all that a browser sends for a page that is gone.
+  const long = `// ${'A long note. '.repeat(6000)}\n${code(engine).replace('>Before<', '>Between<')}`;
+  writeFileSync(join(engine.root, 'clips/first/scenes/scene-1.tsx'), long);
+  const words = page.getByRole('textbox', { name: 'Words', exact: true });
+  await expect(words).toHaveValue('Between');
+  page.on('dialog', (dialog) => void dialog.accept());
+  // The page is gone before any of it is in the code.
+  await page.route('**/api/motion/edit*', () => {});
+  await words.pressSequentially(' and after');
+  await page.goto('about:blank');
+  await expect.poll(() => code(engine)).toContain('>Between and after<');
+});
+
 test('other scripts and emoji come from fonts that are in the video too', async ({
   page,
   engine,
@@ -438,6 +491,31 @@ test('a size that is typed is the size it has, also while it arrives', async ({ 
   await expect(wide).not.toBeFocused();
   await expect(wide).toHaveValue('400');
   expect(code(engine)).toContain('rx={200}');
+});
+
+test('a size that is typed counts from the size at rest when the scene begins to play', async ({
+  page,
+  engine,
+}) => {
+  await put(page, 'Circle');
+  await expect.poll(() => code(engine)).toContain('<ellipse');
+  await page.getByRole('combobox', { name: 'How it arrives' }).selectOption('scale');
+  const play = page.getByRole('button', { name: 'Play', exact: true });
+  const wide = page.getByRole('textbox', { name: 'Width, pixels' });
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  await expect(play).toBeVisible();
+  // Just as it begins to arrive.
+  const ruler = page.locator('.mc-ruler .mc-line-track');
+  const { width } = (await ruler.boundingBox())!;
+  await ruler.click({ position: { x: width * 0.03, y: 6 } });
+  await expect(wide).toHaveValue('');
+  await wide.fill('400');
+  // What was changed plays by itself, also after someone went on to the next field.
+  await play.evaluate((button: HTMLElement) => button.click());
+  await wide.press('Enter');
+  await expect.poll(() => code(engine)).toMatch(/ rx=\{(?!160)/);
+  expect(code(engine)).toContain('rx={200}');
+  await expect(play).toBeVisible();
 });
 
 test('the background has its color beside the scene', async ({ page, engine }) => {

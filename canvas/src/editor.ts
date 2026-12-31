@@ -533,8 +533,27 @@ export class Editor {
   async ready() {
     while (!this.editable) await new Promise<void>((done) => this.waiting.push(done));
   }
+  /** The last of the edits and steps that were asked for. */
+  private lastTurn: Promise<void> = Promise.resolve();
+  /** Queue an edit or a step. It begins when `before` is over, and those after it when it calls `done`. */
+  private takeTurn() {
+    const before = this.lastTurn;
+    let done = () => {};
+    const mine = new Promise<void>((over) => (done = over));
+    this.lastTurn = Promise.all([before, mine]).then(() => {});
+    return { before, done };
+  }
+  /** Until an edit is over. Beside a suggestion it waits for the clip, which is longer than others may wait. */
+  private async isOver(turn: Promise<void>) {
+    let over = false;
+    void turn.then(() => (over = true));
+    // One that is over already says so at once.
+    await Promise.resolve();
+    while (!over && !this.review.covers) await new Promise((done) => setTimeout(done, 20));
+  }
   /** Until the engine has everything the person did. */
   async saved() {
+    await this.isOver(this.lastTurn);
     while (this.state.connection !== 'connected')
       await new Promise<void>((done) => this.waiting.push(done));
   }
@@ -967,7 +986,10 @@ export class Editor {
     // What was said about the last change is not so any more.
     this.pastIt();
     await this.nudges.rest();
-    await this.saved();
+    // What is asked for after this comes after it, so that it does not take that back.
+    const saved = this.saved();
+    const { done } = this.takeTurn();
+    await saved;
     const { scene: at } = this.state;
     const before = {
       code: at === null ? undefined : this.live.code[at],
@@ -998,6 +1020,9 @@ export class Editor {
       }
     } catch (error) {
       this.failedTo(error);
+    } finally {
+      // The next change is made on what the clip is by then.
+      void this.link.heard().then(done);
     }
   };
 
@@ -1617,7 +1642,7 @@ export class Editor {
   atRest = async (): Promise<boolean> => {
     const { scene, elements } = this.state;
     if (scene === null || !elements.some((id) => this.trackOf(id))) return true;
-    if (!this.resting) {
+    if (!this.resting || this.state.playing) {
       this.pause();
       this.rest(scene);
       this.tick();
@@ -1784,12 +1809,25 @@ export class Editor {
     this.set({ cue });
   };
   /** Pick a caption, to type its words on the right. */
-  typeCue = (cue: number) => {
+  typeCue = async (cue: number, isNew = false) => {
     this.pickCue(cue);
+    const field = () =>
+      document.querySelector<HTMLTextAreaElement>(
+        `.mc-caption:nth-child(${cue + 1})[data-on] textarea`,
+      );
+    const focus = () => {
+      const at = field();
+      at?.scrollIntoView({ block: 'nearest' });
+      at?.focus();
+    };
+    // The page is drawn before the next key comes, which is for the caption and no shortcut. The place of a new
+    // one can have had another caption until then.
+    const drawn = () => !!field() && !(isNew && field()!.value);
+    for (let i = 0; i < 20 && !drawn(); i++) await Promise.resolve();
+    if (drawn()) focus();
+    // A menu that closes gives the focus back, and another scene takes a moment.
     setTimeout(() => {
-      const field = document.querySelector<HTMLElement>('.mc-caption[data-on] textarea');
-      field?.scrollIntoView({ block: 'nearest' });
-      field?.focus();
+      if (this.state.cue === cue && document.activeElement !== field()) focus();
     }, 60);
   };
   /** Pick everything on the scene, but for its background. */
@@ -1903,16 +1941,22 @@ export class Editor {
     early.open = true;
     if (early.over) this.stopTyping();
   };
-  /** The page is left: what is typed and not in the code yet goes to the engine, which puts it there. */
+  /**
+   * The page is left. What is on its way to the engine may not get there with the connection, so it is sent again,
+   * and what is typed and not in the code yet goes to the engine too, which puts it there.
+   */
   leaves = () => {
     if (this.state.scene !== null) sessionStorage.setItem(this.path, this.state.scene);
+    const left: studio.LeftWords[] = [];
     for (const words of [this.words ?? this.left, this.aside]) {
       // What is on its way to the code goes too, since the page may not hear the answer any more.
       if (!words?.last || words.last.text === words.kept) continue;
-      const source = words.seen ?? this.codeOf(words.scene);
-      if (source !== undefined)
-        studio.keepWords(this.path, words.scene, source, wordingEdits(words, words.last));
+      const { scene } = words;
+      const seen = words.seen ?? this.codeOf(scene);
+      if (seen !== undefined) left.push({ scene, seen, edits: wordingEdits(words, words.last) });
     }
+    const update = this.link.unconfirmed();
+    if (update || left.length) studio.leaveWith(this.path, update, left);
   };
   /** Put what is typed so far into the code, so that it is not lost with the page. */
   private keepWords = (words = this.words) => {
@@ -2088,7 +2132,10 @@ export class Editor {
     if (this.state.typing) this.post?.({ type: 'typed' });
   };
 
-  /** Edit the scene's code, and what else belongs to the same step. */
+  /**
+   * Edit the scene's code, and what else belongs to the same step. Edits are done in the order in which they
+   * were asked for, so that of two colors for one thing the last one stays.
+   */
   async edit(
     scene: string,
     edits: studio.Edit[],
@@ -2097,7 +2144,9 @@ export class Editor {
     seen = this.seenFor(scene, edits.flatMap(studio.idsOf)),
   ): Promise<studio.Edited | null> {
     this.underway++;
+    const { before, done } = this.takeTurn();
     try {
+      await before;
       for (;;) {
         // What was asked while the connection is away is done when it is back.
         await this.ready();
@@ -2125,6 +2174,7 @@ export class Editor {
       return null;
     } finally {
       this.underway--;
+      done();
     }
   }
 

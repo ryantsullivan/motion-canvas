@@ -1,4 +1,5 @@
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import {
   chmodSync,
   existsSync,
@@ -10,7 +11,7 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { compare, noticesFor } from '../plugin/advisories.mjs';
 import type { Canvas } from '../plugin/canvas.mjs';
@@ -18,7 +19,14 @@ import { sync } from '../plugin/design-sync.mjs';
 import { Engine, settingsOf } from '../plugin/engine-client.mjs';
 import { checkNames, findLines, readNames } from '../plugin/names.mjs';
 import { isNewer, publish } from '../plugin/publish.mjs';
-import { assemble, check } from '../plugin/tree.mjs';
+import {
+  noticeable,
+  noteReview,
+  releasedFrom,
+  reviewProblem,
+  whatToReview,
+} from '../plugin/readme.mjs';
+import { assemble, catalogOf, check } from '../plugin/tree.mjs';
 
 let work = '';
 beforeEach(() => {
@@ -86,6 +94,35 @@ test('puts a plugin together, and again over itself', () => {
   expect(existsSync(join(out, 'evals/results'))).toBe(false);
 });
 
+test('needs no marketplace of its own', () => {
+  const canvas = fleet();
+  const out = join(work, 'plugin');
+  const url = 'file:///published';
+  const source = { source: 'url', url, ref: 'release' };
+  write(
+    'repo/.claude-plugin/marketplace.json',
+    JSON.stringify({ name: 'fleet-canvas', plugins: [{ name: 'fleet-canvas', source: './' }] }),
+  );
+  assemble(canvas, out);
+  expect(catalogOf(canvas.name, out, url)).toEqual({
+    catalog: { name: 'fleet-canvas', plugins: [{ name: 'fleet-canvas', source }] },
+    own: true,
+  });
+
+  rmSync(join(canvas.repo, '.claude-plugin/marketplace.json'));
+  expect(assemble(canvas, out, { ...built(), requireBuilt: true, forWindows: true })).toEqual([]);
+  expect(existsSync(join(out, '.claude-plugin/marketplace.json'))).toBe(false);
+  const { catalog, own } = catalogOf(canvas.name, out, url);
+  expect(own).toBe(false);
+  expect(catalog).toMatchObject({
+    name: 'canvas-suite',
+    plugins: [{ name: 'fleet-canvas', source }],
+  });
+
+  write('plugin/.claude-plugin/marketplace.json', '{');
+  expect(() => catalogOf(canvas.name, out, url)).toThrow('not valid JSON');
+});
+
 test('says what a plugin lacks', () => {
   const canvas = { ...fleet(), pages: ['offline.html'] };
   const out = join(work, 'plugin');
@@ -150,6 +187,7 @@ test('publishes a whole and newer plugin to the release branch, and nothing else
   git('repo', 'add', '-A');
   git('repo', 'commit', '-qm', 'Start');
   git('repo', 'remote', 'add', 'origin', join(work, 'origin'));
+  noteReview(canvas.repo, 'Read all of it for the first release.');
   const out = join(work, 'plugin');
   const build = (n: string) => assemble(canvas, out, { ...built(), build: n });
 
@@ -168,6 +206,8 @@ test('publishes a whole and newer plugin to the release branch, and nothing else
   rmSync(join(work, 'repo/routes'), { recursive: true });
   write('repo/README.md', '# Fleet\n');
   build('10');
+  expect(() => publish(canvas, out)).toThrow('changed after the README was last looked at');
+  noteReview(canvas.repo, 'Took the routes out of it.');
   expect(publish(canvas, out)).toBe('0.1.10');
   const files = git('origin', 'ls-tree', '-r', '--name-only', 'release').split('\n');
   expect(files).toContain('web/index.html');
@@ -177,6 +217,83 @@ test('publishes a whole and newer plugin to the release branch, and nothing else
   expect(subjects.split('\n')).toEqual(['Release 0.1.10', 'Release 0.1.9']);
   expect(git('repo', 'status', '--porcelain', '--untracked-files=no')).not.toContain('scripts');
   expect(git('repo', 'worktree', 'list').split('\n')).toHaveLength(1);
+});
+
+test('asks for a look at the README when something changed that a person can notice', () => {
+  const { repo } = fleet();
+  mkdirSync(join(work, 'origin'));
+  git('origin', 'init', '-q', '--bare');
+  git('repo', 'init', '-q', '-b', 'main');
+  git('repo', 'remote', 'add', 'origin', join(work, 'origin'));
+  git('repo', 'add', '-A');
+  git('repo', 'commit', '-qm', 'Start');
+  expect(reviewProblem(repo)).toContain('docs/readme-review.json: missing');
+  expect(whatToReview(repo)).toContain('There is no release yet');
+  expect(() => noteReview(repo, 'ok')).toThrow('Say in a sentence');
+  noteReview(repo, 'Read all of it, and it is right.');
+  expect(reviewProblem(repo)).toBeUndefined();
+
+  // What was released, on a branch of its own as publish makes it.
+  const from = git('repo', 'rev-parse', '--short=12', 'HEAD');
+  const tree = git('repo', 'write-tree');
+  const release = git('repo', 'commit-tree', tree, '-m', `Release 0.1.1 from ${from}`);
+  git('repo', 'push', '-q', 'origin', `${release}:refs/heads/release`);
+
+  // None of these ask for another look.
+  write('repo/docs/PLAN.md', 'Sooner.');
+  write('repo/README.md', '# Fleet canvas\n');
+  write('repo/routes/test/one.json', '{}');
+  git('repo', 'add', '-A');
+  git('repo', 'commit', '-qm', 'Plan');
+  expect(reviewProblem(repo)).toBeUndefined();
+
+  write('repo/routes/two.json', '{}');
+  expect(() => noteReview(repo, 'Named the second route.')).toThrow('routes/two.json');
+  git('repo', 'add', '-A');
+  git('repo', 'commit', '-qm', 'A second route');
+  expect(reviewProblem(repo)).toContain('changed after');
+  const what = whatToReview(repo);
+  expect(what).toContain(`Since "Release 0.1.1 from ${from}"`);
+  expect(what).toMatch(/- \w+ A second route/);
+  expect(what).not.toMatch(/- \w+ Plan/);
+  expect(what).toContain('- routes/two.json');
+  expect(what).toContain('README.md changed too');
+  noteReview(repo, 'Named the second route.');
+  expect(reviewProblem(repo)).toBeUndefined();
+  rmSync(join(repo, 'routes/two.json'));
+  expect(reviewProblem(repo)).toContain('changed after');
+});
+
+test('knows which files a person can notice a change of', () => {
+  const seen = [
+    'skills/new/SKILL.md',
+    '.claude-plugin/plugin.json',
+    '.mcp.json',
+    'crates/fleet/src/lib.rs',
+    'something/new.xyz',
+    'vendor/canvas-design/src/Menu.tsx',
+    'vendor/canvas-design/plugin/engine.sh',
+  ];
+  const unseen = [
+    'README.md',
+    'docs/PLAN.md',
+    '.github/workflows/ci.yml',
+    'canvas/e2e/open.spec.ts',
+    'canvas/src/menu.test.ts',
+    'canvas/vite.page.config.ts',
+    'assets/readme/hero.png',
+    'vendor/canvas-design/VENDORED.json',
+    'vendor/canvas-design/plugin/names.mjs',
+    'vendor/canvas-design/docs/PLUGIN.md',
+  ];
+  expect([...seen, ...unseen].filter(noticeable)).toEqual(seen);
+});
+
+test('knows the commit of a release from both ways to write it down', () => {
+  expect(releasedFrom('Release 0.2.1 from 06f0e12fd5be')).toBe('06f0e12fd5be');
+  const full = 'dd840303732bf0d9ce05f87625c9f8145347d8a1';
+  expect(releasedFrom(`Release 0.3.15 (dd84030)\n\nBuilt from ${full} on main.`)).toBe(full);
+  expect(releasedFrom('Start')).toBeUndefined();
 });
 
 test('takes 0.1.10 for newer than 0.1.9', () => {
@@ -244,6 +361,29 @@ test('finds a name however its words are joined, and only as whole words', () =>
   expect(() => readNames('', `\n${hash(long)}  -`)).toThrow('Line 2 of the hashed names');
 });
 
+test('reads names and hashes from the same list, and refuses a line that would find nothing', () => {
+  const hash = createHash('sha256').update('larkspur mutual').digest('hex');
+  const names = readNames(`# Made up\r\n${hash.toUpperCase()}\r\n\r\nzq9\r\n`)!;
+  for (const text of ['LarkspurMutual', 'larkspur\nmutual', 'ZQ9']) {
+    expect(findLines(text, names), text).toEqual([1]);
+  }
+  expect(findLines('made up, larkspur', names)).toEqual([]);
+  expect(readNames(' \n# None yet\n')).toBeUndefined();
+  for (const line of [
+    `${hash}  -`,
+    `${hash} ${hash}`,
+    hash.slice(1),
+    'larkspur, zq9',
+    'larkspur\\nzq9',
+    'one two three four five six seven eight nine',
+    '---',
+  ]) {
+    const read = () => readNames(`zq9\n${line}`);
+    expect(read, line).toThrow('Line 2 of the list of names');
+    expect(read, line).not.toThrow(line);
+  }
+});
+
 test('finds a short name with a capital inside, and one beside capitals or digits', () => {
   const names = readNames('zorb')!;
   for (const text of ['ZoRb', 'ZORB', 'myZorb', 'ZORBButton', 'zorb2', '2zorb']) {
@@ -263,18 +403,82 @@ test('finds no name by chance in minified code', () => {
   }
 });
 
+/** The names check on a repository with these files, and what it logs. */
+function namesCheck(files: Record<string, string>, env: Record<string, string> = {}) {
+  for (const name of ['FORBIDDEN_TERMS', 'GITHUB_ACTIONS', 'GITHUB_EVENT_PATH']) {
+    vi.stubEnv(name, env[name] ?? '');
+  }
+  const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+  try {
+    mkdirSync(join(work, 'repo'), { recursive: true });
+    for (const [path, text] of Object.entries(files)) write(`repo/${path}`, text);
+    execFileSync('git', ['init', '-q'], { cwd: join(work, 'repo') });
+    execFileSync('git', ['add', '-A'], { cwd: join(work, 'repo') });
+    const run = (...args: string[]) => checkNames(join(work, 'repo'), args);
+    return { ok: run(), said: log.mock.calls.join('\n'), run };
+  } finally {
+    log.mockRestore();
+    vi.unstubAllEnvs();
+  }
+}
+
 test('does not pass for want of a list of names, where one is expected', () => {
-  vi.stubEnv('FORBIDDEN_TERMS', '');
-  const said = vi.spyOn(console, 'log').mockImplementation(() => {});
-  mkdirSync(join(work, 'repo'));
-  const names = (...args: string[]) => checkNames(join(work, 'repo'), args);
-  expect(names()).toBe(true);
-  expect(said.mock.calls.join()).toContain('names were not checked');
-  expect(() => names('--require-list')).toThrow('There is no list of names');
-  write('repo/scripts/names.sha256', '# None yet\n');
-  expect(() => names()).toThrow('holds no name');
-  said.mockRestore();
-  vi.unstubAllEnvs();
+  const none = namesCheck({ 'a.md': 'a' });
+  expect(none.ok).toBe(true);
+  expect(none.said).toContain('names were not checked');
+  expect(() => none.run('--require-list')).toThrow('There is no list of names');
+
+  // On GitHub only a pull request from a fork goes without.
+  const event = (head: string | null) => {
+    const repo = head && { full_name: head };
+    const request = { head: { repo }, base: { repo: { full_name: 'tide/canvas' } } };
+    write('event.json', JSON.stringify(head === '' ? {} : { pull_request: request }));
+    return { GITHUB_ACTIONS: 'true', GITHUB_EVENT_PATH: join(work, 'event.json') };
+  };
+  for (const head of ['', 'tide/canvas']) {
+    expect(() => namesCheck({}, event(head)), head).toThrow('Set the secret FORBIDDEN_TERMS');
+  }
+  for (const head of ['someone/canvas', null]) {
+    const fork = namesCheck({}, event(head));
+    expect(fork.ok).toBe(true);
+    expect(fork.said).toContain('::warning title=Names::There is no list');
+    expect(() => namesCheck({}, { ...event(head), FORBIDDEN_TERMS: '# None' })).toThrow('no name');
+  }
+  expect(() => namesCheck({}, { FORBIDDEN_TERMS: '# None yet' })).toThrow('holds no name');
+  expect(() => namesCheck({ 'scripts/names.sha256': '# None yet\n' })).toThrow('holds no name');
+});
+
+test('says where a name is, but not in a log that anyone may read', () => {
+  const files = { 'docs/plan.md': 'one\nthe Larkspur mutual', 'larkspur-mutual.md': 'a' };
+  const hash = createHash('sha256').update('larkspur mutual').digest('hex');
+  for (const FORBIDDEN_TERMS of ['Larkspur Mutual', hash]) {
+    const here = namesCheck(files, { FORBIDDEN_TERMS });
+    expect(here.ok).toBe(false);
+    expect(here.said).toContain('docs/plan.md:2 uses a name');
+    expect(here.said).toContain('tracked file 2: its path');
+    expect(here.said).not.toMatch(/larkspur/i);
+    const open = namesCheck(files, { FORBIDDEN_TERMS, GITHUB_ACTIONS: 'true' });
+    expect(open.ok).toBe(false);
+    expect(open.said).toContain('A name that must stay out of this repo is in it');
+    expect(open.said).not.toMatch(/larkspur|plan\.md|\d/i);
+  }
+  // A license keeps the people it names.
+  write('repo/THIRD-PARTY-NOTICES.txt', 'barge (MIT)\n\nCopyright 2020 Zq9 Barge\n');
+  const clean = namesCheck(files, { FORBIDDEN_TERMS: 'zq9', GITHUB_ACTIONS: 'true' });
+  expect(clean.ok).toBe(true);
+  expect(clean.said).toContain('The list of names was read');
+});
+
+test('checks a repository that has none of the shared scripts', () => {
+  namesCheck({ 'a.md': 'zq9' });
+  const run = (...args: string[]) =>
+    spawnSync(process.execPath, [resolve('plugin/names.mjs'), join(work, 'repo'), ...args], {
+      env: { ...process.env, GITHUB_ACTIONS: '', FORBIDDEN_TERMS: 'zq9' },
+      input: 'nothing here',
+      encoding: 'utf8',
+    });
+  expect(run()).toMatchObject({ status: 1, stderr: '' });
+  expect(run('--stdin')).toMatchObject({ status: 0, stderr: '' });
 });
 
 test('knows which versions a security notice is about', () => {
