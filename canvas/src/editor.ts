@@ -1809,12 +1809,22 @@ export class Editor {
     this.set({ cue });
   };
   /** Pick a caption, to type its words on the right. */
-  typeCue = (cue: number) => {
+  typeCue = async (cue: number, isNew = false) => {
     this.pickCue(cue);
+    const field = () =>
+      document.querySelector<HTMLTextAreaElement>('.mc-caption[data-on] textarea');
+    const focus = () => {
+      const at = field();
+      at?.scrollIntoView({ block: 'nearest' });
+      at?.focus();
+    };
+    // The page is drawn before the next key comes, which is for the caption and no shortcut. The place of a new
+    // one can have had another caption until then.
+    for (let i = 0; i < 20 && (!field() || (isNew && field()!.value)); i++) await Promise.resolve();
+    focus();
+    // A menu that closes gives the focus back, and another scene takes a moment.
     setTimeout(() => {
-      const field = document.querySelector<HTMLElement>('.mc-caption[data-on] textarea');
-      field?.scrollIntoView({ block: 'nearest' });
-      field?.focus();
+      if (this.state.cue === cue && document.activeElement !== field()) focus();
     }, 60);
   };
   /** Pick everything on the scene, but for its background. */

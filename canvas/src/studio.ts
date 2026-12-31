@@ -312,11 +312,17 @@ export interface LeftWords {
  * hears no answer any more. It goes together, since the words come after the changes.
  */
 export function leaveWith(path: string, update: Uint8Array | null, words: LeftWords[]) {
-  const whole = { path, words, ...(update && { update: toBase64(update) }) };
-  const most = JSON.stringify(whole);
+  const changes = update && { update: toBase64(update) };
   const bytes = (text: string) => new Blob([text]).size;
-  // Where not all of it can go for sure, the words do, and otherwise it may still get there.
-  const body = bytes(most) > MOST_LEFT && words.length ? JSON.stringify({ path, words }) : most;
+  // Without the code, the engine takes its own, which is the same but for what someone else did just now.
+  const brief = words.map(({ scene, edits }) => ({ scene, edits }));
+  // As much as goes for sure. Where nothing does, all of it may still get there.
+  const ways = [
+    { path, words, ...changes },
+    { path, words: brief, ...changes },
+    ...(words.length ? [{ path, words: brief }] : []),
+  ].map((way) => JSON.stringify(way));
+  const body = ways.find((way) => bytes(way) <= MOST_LEFT) ?? ways[0]!;
   void send(at('left'), {
     method: 'POST',
     headers: { 'content-type': 'application/json' },

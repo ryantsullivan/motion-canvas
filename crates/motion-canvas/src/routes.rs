@@ -580,8 +580,8 @@ struct Left {
 #[derive(Deserialize)]
 struct Typed {
     scene: String,
-    /// The code that the ids are from.
-    seen: String,
+    /// The code that the ids are from. Without it, that is the code as it is.
+    seen: Option<String>,
     edits: Vec<canvas_tsx::Edit>,
 }
 
@@ -613,7 +613,7 @@ async fn keep_left(
                 problem = Some(Failed::missing("This scene is gone."));
                 continue;
             };
-            match code::edit_since(&scene, &seen, source, edits) {
+            match code::edit_since(&scene, seen.as_ref().unwrap_or(source), source, edits) {
                 Ok(edited) => {
                     let mut to = from.clone();
                     to.files.insert(file, edited.source);

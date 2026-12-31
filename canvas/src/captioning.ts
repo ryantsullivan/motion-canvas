@@ -78,7 +78,7 @@ export function addCue(editor: Editor, scene: string, here = false) {
   if (state.scene !== scene) editor.goToScene(scene, at);
   changeCues(editor, scene, (cues) => [...cues, { scene, at, until, text: '' }]);
   editor.seek(at);
-  editor.typeCue(index);
+  void editor.typeCue(index, true);
 }
 
 export function removeCue(editor: Editor, scene: string, cue: Caption) {
