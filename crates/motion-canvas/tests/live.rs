@@ -420,3 +420,36 @@ async fn the_page_hears_that_a_damaged_clip_json_keeps_changes_out_and_can_save_
     assert_eq!(json(&project.text("c/clip.json"))["title"], "Changed since");
     assert_eq!(unsaved().await, Value::Null);
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn two_texts_that_a_page_still_had_are_both_kept_with_only_a_mark_of_the_code() {
+    const TWO: &str = "export default function Title() {\n  return <svg><text>One</text><text>Two</text></svg>;\n}\n";
+    // As the page and the engine make it: the length, and FNV-1a of the bytes.
+    let mark = format!(
+        "{}-{:x}",
+        TWO.len(),
+        TWO.bytes().fold(0x811c_9dc5_u32, |h, b| (h ^ u32::from(b)).wrapping_mul(0x0100_0193))
+    );
+    let project = Project::new();
+    write(project.root(), "c/scenes/title.tsx", TWO);
+    let live = project.live().await;
+    let words = |id: &str, text: &str| {
+        json!({ "scene": "title", "mark": mark,
+            "edits": [{ "op": "setText", "id": id, "text": text }] })
+    };
+    let leave = async |words: Value| {
+        let body = json!({ "path": "c", "words": words }).to_string();
+        project.ask_json("POST /api/motion/left", &body).await
+    };
+    let code = || project.contents(live.doc()).files["scenes/title.tsx"].clone();
+
+    let both = json!([words("Title/svg/text", "First"), words("Title/svg/text:2", "Second")]);
+    let (status, said) = leave(both).await;
+    assert_eq!(status, 200, "{said}");
+    assert!(code().contains("<text>First</text><text>Second</text>"), "{}", code());
+
+    // The code is another now, so the same mark puts nothing in the wrong place.
+    let (status, _) = leave(json!([words("Title/svg/text", "Late")])).await;
+    assert_ne!(status, 200);
+    assert!(!code().contains("Late"));
+}

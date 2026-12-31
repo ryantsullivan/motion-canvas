@@ -1812,7 +1812,9 @@ export class Editor {
   typeCue = async (cue: number, isNew = false) => {
     this.pickCue(cue);
     const field = () =>
-      document.querySelector<HTMLTextAreaElement>('.mc-caption[data-on] textarea');
+      document.querySelector<HTMLTextAreaElement>(
+        `.mc-caption:nth-child(${cue + 1})[data-on] textarea`,
+      );
     const focus = () => {
       const at = field();
       at?.scrollIntoView({ block: 'nearest' });
@@ -1820,8 +1822,9 @@ export class Editor {
     };
     // The page is drawn before the next key comes, which is for the caption and no shortcut. The place of a new
     // one can have had another caption until then.
-    for (let i = 0; i < 20 && (!field() || (isNew && field()!.value)); i++) await Promise.resolve();
-    focus();
+    const drawn = () => !!field() && !(isNew && field()!.value);
+    for (let i = 0; i < 20 && !drawn(); i++) await Promise.resolve();
+    if (drawn()) focus();
     // A menu that closes gives the focus back, and another scene takes a moment.
     setTimeout(() => {
       if (this.state.cue === cue && document.activeElement !== field()) focus();

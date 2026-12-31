@@ -615,6 +615,8 @@ async fn keep_left(
         if let Some(update) = update {
             txn.apply_update(update).map_err(|_| bad())?;
         }
+        // Two texts of one scene are both from its code before either is written.
+        let before = crate::live::read(&txn, None).map_err(ToolError::from)?.files;
         let mut problem = None;
         for Typed { scene, seen, mark, edits } in of.words {
             let from = crate::live::read(&txn, None).map_err(ToolError::from)?;
@@ -623,11 +625,12 @@ async fn keep_left(
                 problem = Some(Failed::missing("This scene is gone."));
                 continue;
             };
-            if seen.is_none() && mark != Some(mark_of(source)) {
+            let same = || before.get(&file).filter(|code| mark == Some(mark_of(code)));
+            let Some(seen) = seen.as_ref().or_else(same) else {
                 problem = Some(ToolError::new("The code of this scene is another by now.").into());
                 continue;
-            }
-            match code::edit_since(&scene, seen.as_ref().unwrap_or(source), source, edits) {
+            };
+            match code::edit_since(&scene, seen, source, edits) {
                 Ok(edited) => {
                     let mut to = from.clone();
                     to.files.insert(file, edited.source);
