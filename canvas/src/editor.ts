@@ -535,6 +535,8 @@ export class Editor {
   }
   /** Until the engine has everything the person did. */
   async saved() {
+    // Without a clip that takes changes, such as beside a suggestion, they wait for longer than this may.
+    while (this.editable && this.lastEdits.size) await Promise.all(this.lastEdits.values());
     while (this.state.connection !== 'connected')
       await new Promise<void>((done) => this.waiting.push(done));
   }

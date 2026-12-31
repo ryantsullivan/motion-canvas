@@ -433,6 +433,14 @@ test('the last color stays when an earlier one is answered late', async ({ page,
   await page.waitForTimeout(2000);
   expect(late).toBeGreaterThan(0);
   expect(engine.file('scenes/desk-tour.tsx')).toContain('fill="#654321"');
+  // Undo waits for what was asked before it, and takes that back.
+  late = 0;
+  for (const one of ['#222222', '#abcdef']) await other.fill(one);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => late).toBeGreaterThan(0);
+  await page.waitForTimeout(3000);
+  expect(engine.file('scenes/desk-tour.tsx')).not.toContain('fill="#abcdef"');
 });
 
 test('what is behind a photo or a video has a color', async ({ page, engine }) => {

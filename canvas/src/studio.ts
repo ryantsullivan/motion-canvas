@@ -319,7 +319,8 @@ export const idsOf = (edit: Edit): string[] =>
   'ids' in edit ? edit.ids : 'id' in edit ? [edit.id] : [];
 /** `seen` is the code that the ids are from, when it is not this one. */
 export const edit = (scene: string, source: string, edits: Edit[], seen?: string) =>
-  ask<Edited>(at('edit'), { scene, source, edits, seen });
+  // Later edits of the scene wait for this one, so without an answer it is asked for again.
+  ask<Edited>(at('edit'), { scene, source, edits, seen }, AbortSignal.timeout(30_000));
 export interface Copied {
   imports: Edit[];
   /** `ids` are those it had, inside it too, and the ones it has now. */
