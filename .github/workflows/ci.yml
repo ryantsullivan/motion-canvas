@@ -9,9 +9,17 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  # A release runs all of this first, and ships what was built here.
+  workflow_call:
+    inputs:
+      build:
+        description: The last part of the version, such as 57 in 0.1.57
+        type: string
+        required: true
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # A release has a group of its own, so that a push to main does not end it.
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -110,8 +118,10 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: engine-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: engine-${{ runner.os }}-
+          key: engine-2-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: engine-2-${{ runner.os }}-
+      - name: Leave the folders of this machine out of the programs
+        run: echo "RUSTFLAGS=--remap-path-prefix=$HOME/.cargo=cargo --remap-path-prefix=$PWD=motion-canvas" >> "$GITHUB_ENV"
       - name: Leave out the tests of an earlier build, which take room
         if: steps.built.outputs.cache-hit != 'true'
         run: cargo clean --workspace --target x86_64-pc-windows-gnu
@@ -170,7 +180,7 @@ jobs:
           node scripts/assemble-plugin.mjs --out out/plugin
           --engine target/x86_64-unknown-linux-musl/release/motion-canvas-engine
           --engine target/x86_64-pc-windows-gnu/release/motion-canvas-engine.exe
-          --web canvas/dist --require-built
+          --web canvas/dist --require-built ${{ inputs.build && format('--build {0}', inputs.build) }}
       - name: Claude Code takes the plugin and starts it
         run: |
           npm install --prefix out/claude @anthropic-ai/claude-code@2.1.353
@@ -185,6 +195,16 @@ jobs:
             out/tests
           include-hidden-files: true
           retention-days: 1
+      # In an archive, since an artifact does not keep which files can be run.
+      - name: Pack the plugin for the release
+        if: inputs.build
+        run: tar -czf plugin.tar.gz -C out/plugin .
+      - uses: actions/upload-artifact@v4
+        if: inputs.build
+        with:
+          name: plugin
+          path: plugin.tar.gz
+          retention-days: 3
 
   windows:
     name: Tests and plugin on Windows

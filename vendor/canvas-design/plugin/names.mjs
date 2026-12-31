@@ -40,6 +40,10 @@ const AT_CAPITALS = /(?<=[\p{Ll}\p{N}])(?=\p{Lu})/u;
 const AT_CHANGES =
   /(?<=\p{Ll})(?=\p{Lu})|(?<=\p{Lu})(?=\p{Lu}\p{Ll})|(?<=\p{L})(?=\p{N})|(?<=\p{N})(?=\p{L})/u;
 
+/** Where Latin letters or digits meet letters of another script, which are often written without a space between them. */
+const AT_SCRIPTS =
+  /(?<=[\p{Script=Latin}\p{N}])(?=(?!\p{Script=Latin})\p{L})|(?<=(?!\p{Script=Latin})\p{L})(?=[\p{Script=Latin}\p{N}])/gu;
+
 /** @param {string} text */
 const wordsOf = (text) =>
   (text.match(RUN) ?? []).flatMap((run) =>
@@ -129,7 +133,8 @@ export function readNames(list, hashList = '') {
  */
 export function findLines(text, names, { code = false } = {}) {
   // In source code the `n` of a `\\n` is no part of the word after it. In a path it can be, so both are read.
-  const texts = [...new Set([text, text.replace(/\\[a-z]/g, ' ')])];
+  const read = [text, text.replace(/\\[a-z]/g, ' ')];
+  const texts = [...new Set([...read, ...read.map((each) => each.replace(AT_SCRIPTS, ' '))])];
   const lines = texts.flatMap((each) =>
     [undefined, AT_CAPITALS, AT_CHANGES].flatMap((ends) => search(each, names, ends, code)),
   );

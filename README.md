@@ -101,7 +101,7 @@ that both have a drawing stay two, and the AI can make one of them. The top also
 from the length you want.
 
 The AI reads a card again before it draws the scene, so what you change there is what you get.
-"Ask AI to draw all", at the top, has every card without a drawing drawn, one after another.
+"Ask AI to draw all", or "the other" few, at the top, has every card without a drawing drawn, one after another.
 
 ![The storyboard: the claim and the brief at the top, and a card for each scene with its picture, its words and its length](assets/readme/storyboard.png)
 
@@ -196,7 +196,7 @@ it. The slope at the start of a bar is how it arrives, and one at the end is how
   another time and drag it to where it is then. Its way shows as a dashed line, and you can drag the points on it.
 - **Between two scenes** on the timeline is a small button for how the next one takes over: a cut, a crossfade, a
   slide, a wipe or a circle that opens. The video and the web page have it too. A Lottie file and an edit list have a cut there.
-- Press `F` to watch the clip on the whole screen. Its controls show when you move the pointer,
+- Press **Present** at the top, or `F`, to watch the clip on the whole screen. Its controls show when you move the pointer,
   with a line to go to any time.
 
 ![A number on its way from 0 to 15, with its two moments on the timeline and on the right](assets/readme/timeline.png)

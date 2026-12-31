@@ -25,6 +25,7 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
+import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -116,6 +117,8 @@ export function assemble(repo, out, options = {}) {
     cpSync(engine, to);
     chmodSync(to, 0o755);
   }
+  // Git for Windows would otherwise change the ends of lines in every text file as it installs this.
+  writeFileSync(join(out, '.gitattributes'), '* -text\n');
   if (options.web) cpSync(options.web, join(out, WEB), { recursive: true });
   if (options.build) stampVersion(out, options.build);
   return checkTree(out, options);
@@ -132,6 +135,18 @@ function stampVersion(out, build) {
   const [major = '0', minor = '0'] = String(manifest.version ?? '0.0.0').split(/[.+-]/);
   manifest.version = `${major}.${minor}.${build}`;
   writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
+}
+
+/**
+ * Whether a built program holds the paths of the machine that built it, which can have a person's name in them. The
+ * compiler leaves them out with `--remap-path-prefix`, as CI does.
+ * @param {Buffer} program
+ */
+export function namesFolders(program) {
+  const home = homedir();
+  // With what stands before it, since a message that ends with a full stop can lie right before `cargo/registry`.
+  const paths = ['/.cargo/', '\\.cargo\\', '/home/runner/', `${home}/`, `${home}\\`];
+  return paths.some((path) => program.includes(path));
 }
 
 /**
@@ -164,6 +179,9 @@ export function checkTree(root, options = {}) {
   }
   for (const engine of options.requireBuilt ? [ENGINE, ENGINE_WINDOWS] : []) {
     if (!existsSync(join(root, engine))) problems.push(`${engine}: the engine is missing`);
+    else if (namesFolders(readFileSync(join(root, engine)))) {
+      problems.push(`${engine}: names folders of the machine that built it`);
+    }
   }
   if (options.requireBuilt && !existsSync(join(root, WEB, 'index.html'))) {
     problems.push(`${WEB}/index.html: the canvas page is missing`);

@@ -1,10 +1,17 @@
 import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { after, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { ENGINE, ENGINE_WINDOWS, START, assemble, checkTree } from './assemble-plugin.mjs';
+import {
+  ENGINE,
+  ENGINE_WINDOWS,
+  START,
+  assemble,
+  checkTree,
+  namesFolders,
+} from './assemble-plugin.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const work = mkdtempSync(join(tmpdir(), 'motion-canvas-'));
@@ -54,4 +61,11 @@ test('ships an engine for each system', () => {
   assert.equal(readFileSync(join(out, ENGINE), 'utf8'), 'linux');
   assert.equal(readFileSync(join(out, ENGINE_WINDOWS), 'utf8'), 'windows');
   assert.match(readFileSync(join(out, START), 'utf8'), /^#!\/bin\/sh/);
+});
+
+test('notices the folders of the machine that built an engine', () => {
+  assert.ok(namesFolders(Buffer.from('panicked at /home/runner/.cargo/registry/src/a.rs')));
+  assert.ok(namesFolders(Buffer.from(`panicked at ${join(homedir(), 'motion-canvas/a.rs')}`)));
+  assert.ok(!namesFolders(Buffer.from('panicked at cargo/registry/src/a.rs /api/home/ask')));
+  assert.ok(!namesFolders(Buffer.from('The module is not linked.cargo/registry/src/a.rs')));
 });

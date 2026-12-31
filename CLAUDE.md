@@ -29,7 +29,7 @@ canvas on 127.0.0.1. Every clip is a folder of plain files in the repo.
 - `schemas/` and `examples/`: the schema of `clip.json`, and a made-up clip that follows it.
 - `evals/`: what Claude does with the plugin's skills, with the engine's tools mocked. After changing a tool, run
   `UPDATE_EVAL_TOOLS=1 cargo test -p motion-canvas --test eval_tools`.
-- `docs/PARITY.md` has the 22 checks that the first release waits for, each with its test. Tick a line in the pull
+- `docs/PARITY.md` has the 22 checks of what the plugin has to do at least, each with its test. Tick a line in the pull
   request that completes it.
 - `docs/FORMAT.md` is the contract for the files and the live document, `docs/ARCHITECTURE.md` explains
   how the parts fit, and `docs/DECISIONS.md` logs defaults chosen without asking.
