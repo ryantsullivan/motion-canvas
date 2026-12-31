@@ -393,6 +393,28 @@ test('finds a short name with a capital inside, and one beside capitals or digit
     expect(findLines(text, names), text).toEqual([]);
 });
 
+test('finds a name that stands right beside letters of another script', () => {
+  const hash = createHash('sha256').update('larkspur mutual').digest('hex');
+  for (const names of [readNames('Larkspur Mutual\nzq9')!, readNames(`${hash}\nzq9`)!]) {
+    for (const text of [
+      'larkspur mutualの資料',
+      '資料larkspur mutual',
+      'ДляLarkspurMutualи',
+      '株式会社ZQ9の',
+      '3月zq9',
+      '\\nzq9の',
+    ]) {
+      expect(findLines(`a\n${text}`, names), text).toEqual([2]);
+      expect(findLines(`a\n${text}`, names, { code: true }), text).toEqual([2]);
+    }
+    // An accent does not end a word.
+    expect(findLines('zq9é ézq9 larkspurs資料', names)).toEqual([]);
+  }
+  for (const text of ['Acmeの', 'the ACMEの plan']) {
+    expect(findLines(text, readNames('acmeの')!), text).toEqual([1]);
+  }
+});
+
 test('finds no name by chance in minified code', () => {
   const names = readNames('larks\nzq9\nab')!;
   const code = { code: true };

@@ -1,0 +1,95 @@
+name: Release
+
+# Runs every check, installs the plugin as a person does on Linux and on Windows, and looks for security notices.
+# Nothing is published unless someone runs this by hand on main with "publish" ticked: then the plugin becomes the
+# next commit of the `release` branch, from which canvas-suite installs it.
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to the release branch
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  checks: read
+  pull-requests: read
+
+concurrency:
+  group: release-${{ github.ref }}
+
+jobs:
+  readme:
+    name: README and security notices
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      # First, since it takes a second and the rest more than an hour.
+      - name: The README was looked at since the plugin changed
+        run: node scripts/plugin.mjs readme --check
+      - name: No security notice is out for what is built in
+        run: pnpm install --frozen-lockfile && node scripts/plugin.mjs advisories
+
+  checks:
+    name: Checks
+    needs: readme
+    uses: ./.github/workflows/ci.yml
+    with:
+      build: ${{ github.run_number }}
+
+  install:
+    name: Install on ${{ matrix.system }}
+    needs: checks
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin
+          path: out
+      - name: Install it, use it, update it and remove it
+        run: |
+          npm install --global @anthropic-ai/claude-code@2.1.353
+          mkdir -p out/plugin && tar -xzf out/plugin.tar.gz -C out/plugin
+          node scripts/plugin.mjs check out/plugin
+
+  publish:
+    name: Publish to the release branch
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: install
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # The only job that may write.
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: plugin
+          path: out
+      - name: Make it the next commit of the release branch
+        run: |
+          mkdir -p out/plugin && tar -xzf out/plugin.tar.gz -C out/plugin
+          node scripts/plugin.mjs publish out/plugin

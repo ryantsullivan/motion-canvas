@@ -19,7 +19,7 @@ test('one that is ready has everything of main first', () => {
 test('what has passed is not checked again', () => {
   const now = { ready: true, current: true };
   assert.deepEqual(needed({ ...now, changed: [] }), { quick: 'skip', slow: 'passed' });
-  const words = ['docs/PLAN.md', 'README.md', 'assets/readme/dark.png'];
+  const words = ['site/site.json', 'docs/PLAN.md', 'README.md', 'assets/readme/dark.png'];
   assert.deepEqual(needed({ ...now, changed: words }), { quick: 'run', slow: 'passed' });
 });
 

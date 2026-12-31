@@ -433,8 +433,11 @@ test('in a low window, as at 200% zoom, the rows of the timeline are all in reac
   expect(seen.height).toBeGreaterThanOrEqual(180);
   const last = page.locator('.mc-rows .mc-row').last();
   await page.mouse.move(400, seen.y + 40);
-  await page.mouse.wheel(0, 600);
-  await expect(last).toBeInViewport({ ratio: 1 });
+  // The timeline can still get a line while the clip loads, so that its end is further down.
+  await expect(async () => {
+    await page.mouse.wheel(0, 600);
+    await expect(last).toBeInViewport({ ratio: 1, timeout: 1000 });
+  }).toPass();
   // The times stay above the rows, and three rows show between them and the lower edge.
   const ruler = (await page.locator('.mc-ruler').boundingBox())!;
   expect(ruler.y).toBeGreaterThanOrEqual(seen.y);

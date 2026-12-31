@@ -7,6 +7,10 @@
  *   node scripts/plugin.mjs names [--stdin]       look for names that must stay out, from FORBIDDEN_TERMS
  *   node scripts/plugin.mjs notices               write THIRD-PARTY-NOTICES.txt
  *   node scripts/plugin.mjs notices --check       fail when it is out of date (CI)
+ *   node scripts/plugin.mjs readme [--check]      whether the README was looked at since the plugin changed
+ *   node scripts/plugin.mjs advisories            fail when a security notice is out for something built in
+ *   node scripts/plugin.mjs check <folder>        install the assembled plugin with Claude Code, and use it
+ *   node scripts/plugin.mjs publish <folder>      only for the release workflow
  *
  * The notices hold the licence of everything by others that the plugin or this repository has.
  *
@@ -14,13 +18,24 @@
  * since it stops at a crate that comes without its licence and has none beside it, as those of swc. This adds
  * those, the models and word lists, and what is committed as built files, such as fonts. Run `pnpm install` first.
  */
-import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkAdvisories } from '../vendor/canvas-design/plugin/advisories.mjs';
+import { run } from '../vendor/canvas-design/plugin/canvas.mjs';
 import { runEvalCheck } from '../vendor/canvas-design/plugin/evals.mjs';
 import { checkNames } from '../vendor/canvas-design/plugin/names.mjs';
 import { crates, npm } from '../vendor/canvas-design/plugin/notices.mjs';
 
+/** @import { Canvas } from '../vendor/canvas-design/plugin/canvas.mjs' */
 /** @import { Package } from '../vendor/canvas-design/plugin/notices.mjs' */
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -197,12 +212,74 @@ export function notices() {
   return [INTRO, ...packages, ...parts, ...compilers].join(RULE) + '\n';
 }
 
+/** What the shared scripts have to know of this plugin. @type {Canvas} */
+export const canvas = {
+  repo,
+  name: 'motion-canvas',
+  needs: ['LICENSE', 'starter-kit/kit/kit.json', 'templates/templates.json', 'letters/LICENSE'],
+  builds: BUILDS.filter(({ from }) => from === repo).map(({ crate, target }) => [crate, target]),
+  check: {
+    // A clip in which a comment waits for the AI.
+    prepare: (project) =>
+      cpSync(join(repo, 'examples/in-review'), join(project, 'clips/in-review'), {
+        recursive: true,
+      }),
+    says: /get_feedback returns what they say/,
+    // The notes are in the project, which is beside the home folder. Their names begin with the process.
+    listeners: (home) => {
+      const notes = join(dirname(home), 'project/.motion-canvas/listeners');
+      const files = existsSync(notes) ? readdirSync(notes) : [];
+      return files.filter((file) => file.endsWith('.json')).map((file) => parseInt(file, 10));
+    },
+    use: async ({ engine, project, expect }) => {
+      const clip = { path: 'clips/check' };
+      await engine.call('new_clip', { ...clip, title: 'Check', template: 'animated-chart' });
+      const { link } = await engine.call('open_clip', clip);
+      const page = await fetch(link);
+      const has = page.ok && /<script[^>]+src=/.test(await page.text());
+      expect(has, 'the installed engine serves the canvas page');
+      const [{ id: scene }] = JSON.parse(
+        readFileSync(join(project, clip.path, 'clip.json'), 'utf8'),
+      ).scenes;
+      const { content } = await engine.ask('tools/call', {
+        name: 'look',
+        arguments: { ...clip, scene },
+      });
+      const drawn = content.some((/** @type {{ type: string }} */ part) => part.type === 'image');
+      expect(drawn, 'it draws a frame');
+      await engine.call('export', { ...clip, format: 'html' });
+      const built = join(project, clip.path, 'build');
+      const made = readdirSync(built).find((file) => file.endsWith('.html'));
+      expect(made && statSync(join(built, made)).size > 10_000, 'it exports a web page');
+    },
+  },
+};
+
+/** Security notices for the engines and the page, and for what finds a person in a picture. */
+async function advisories() {
+  const engines = await checkAdvisories(canvas);
+  const person = BUILDS.filter(({ from }) => from !== repo);
+  let others = true;
+  for (const { from, crate, target } of person) {
+    const one = { ...canvas, repo: from, page: '..', builds: [[crate, target]] };
+    others = (await checkAdvisories(/** @type {Canvas} */ (one))) && others;
+  }
+  return engines && others;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [script, ...args] = process.argv.slice(2);
   if (script === 'evals') process.exit(runEvalCheck(resolve(args[0] ?? repo)) ? 0 : 1);
   if (script === 'names') process.exit(checkNames(repo, args) ? 0 : 1);
+  if (script === 'advisories') process.exit((await advisories()) ? 0 : 1);
+  if (['readme', 'check', 'publish'].includes(script ?? '')) {
+    await run(canvas);
+    process.exit();
+  }
   if (script !== 'notices') {
-    console.error('Say what to do: evals, names, notices, or notices --check');
+    console.error(
+      'Say what to do: evals, names, notices, readme, advisories, check or publish. The top of this file explains them.',
+    );
     process.exit(1);
   }
   const text = notices();

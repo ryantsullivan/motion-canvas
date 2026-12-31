@@ -2,7 +2,7 @@
 
 What Claude Motion does is the least that motion-canvas has to do. Each line is one row of that list with
 the test that shows it. A line is ticked only when a test or an eval has shown it, and says in words what is
-still unproven. The first release waits for all 22.
+still unproven. The first release does not wait for M1 and M3, whose evals have not been run.
 
 `parity.spec.ts`, `north-star.spec.ts` and the other `*.spec.ts` files are in `canvas/e2e`, and run against
 the real engine. The `*.rs` files are in `crates/motion-canvas/tests`. The evals are in `evals/`, and need a

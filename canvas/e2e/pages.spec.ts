@@ -148,6 +148,7 @@ test('a press on a drawing of a template picks all of it, and two go inside', as
   const code = () => engine.file('../a-ramp/scenes/the-ask.tsx');
   const corner = page.locator('.mc-handle[data-side="nw"]');
   const { x: cx, y: cy } = (await corner.boundingBox())!;
+  const before = code();
   await page.mouse.move(cx + 10, cy + 10);
   await page.mouse.down();
   await page.mouse.move(cx, cy, { steps: 4 });
@@ -155,7 +156,15 @@ test('a press on a drawing of a template picks all of it, and two go inside', as
   await expect(page.locator('#mc-frame')).toBeFocused();
   // A box that is drawn around one of them picks that one.
   await page.keyboard.press('Escape');
-  const b = (await boat.boundingBox())!;
+  // The scene is drawn anew with what was pulled, and between the two there is no box.
+  await expect.poll(code).not.toBe(before);
+  let b = { x: 0, y: 0, width: 0, height: 0 };
+  await expect(async () => {
+    const [one, two] = [await boat.boundingBox(), await boat.boundingBox()];
+    expect(one).not.toBeNull();
+    expect(two).toEqual(one);
+    b = one!;
+  }).toPass();
   await page.mouse.move(b.x + b.width + 12, b.y - 12);
   await page.mouse.down();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 4 });

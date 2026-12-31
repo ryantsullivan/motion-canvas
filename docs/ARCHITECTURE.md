@@ -185,6 +185,21 @@ tests are built on Linux for Windows too, and run there.
 To build for Windows on Linux, install mingw-w64 (`gcc-mingw-w64-x86-64`) and run
 `rustup target add x86_64-pc-windows-gnu`.
 
+## Releasing
+
+`.github/workflows/release.yml` is started by hand on main. It runs all checks, stamps the number of the run as the last
+part of the version, and installs, uses, updates and removes what was built, in an empty home folder on Linux and on
+Windows (`node scripts/plugin.mjs check`). With "publish" ticked, the plugin then becomes the next commit of the `release`
+branch. People install it from [canvas-suite](https://github.com/ryantsullivan/canvas-suite), which leads to that
+branch, so there is no marketplace file here.
+
+A release also needs somebody to have held the README against the plugin since it last changed:
+`node scripts/plugin.mjs readme` says how, and the note is in `docs/readme-review.json`. It stops on a security notice
+for a part that is built in, unless `accepted` in `scripts/plugin.mjs` says why that one does not matter.
+
+CI builds the programs without the folders of its own machine (`--remap-path-prefix`), which can have a person's name
+in them, and the assembling fails when one is left.
+
 ## When CI runs what
 
 Every push to a pull request runs the quick checks. The slow ones, which are the Rust tests, the browser tests, the
@@ -193,7 +208,8 @@ once, when the review is done and main has just been merged into the branch. The
 commits that the branch lacks.
 
 `scripts/needed-checks.mjs` leaves out what has passed: a commit with the same files as one that passed, which is what
-a squash merge puts on main, and one that differs from it only in words (`docs/`, the README and its pictures). The job
+a squash merge puts on main, and one that differs from it only in words (`docs/`, `site/`, the README and its
+pictures). The job
 "Everything passed" is red until all checks have passed on that version, also while the slow ones wait. Merge only
 when it is green.
 
