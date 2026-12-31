@@ -199,9 +199,11 @@ when it is green.
 
 ## What CI holds the repository to
 
-- **Names.** `scripts/check-names.mjs` fails when a file, a commit message, a branch or a pull request
-  names a company, a brand or a work environment. The names are in the secret
+- **Names.** `node scripts/plugin.mjs names`, shared with the other canvases, fails when a file, a commit message, a
+  branch or a pull request names a company, a brand or a work environment. The names are in the secret
   `FORBIDDEN_TERMS` and never in the repository, not even as hashes, since those of short names can be guessed.
+  On GitHub it fails without that list too, but for a pull request from a fork, which gets no secrets: run it
+  yourself before you merge one.
 - **Licences.** `scripts/check-licences.mjs` fails on a dependency whose licence does not allow it to
   ship, and keeps the list in `docs/LICENCES.md`. `node scripts/plugin.mjs notices` writes their texts to
   `THIRD-PARTY-NOTICES.txt`, which ships with the plugin, and CI fails when it is out of date.

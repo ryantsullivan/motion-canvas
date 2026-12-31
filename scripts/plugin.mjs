@@ -4,6 +4,7 @@
  * What is done for the plugin with the shared scripts of canvas-design.
  *
  *   node scripts/plugin.mjs evals [plugin-root]   check for free that the eval suite would load
+ *   node scripts/plugin.mjs names [--stdin]       look for names that must stay out, from FORBIDDEN_TERMS
  *   node scripts/plugin.mjs notices               write THIRD-PARTY-NOTICES.txt
  *   node scripts/plugin.mjs notices --check       fail when it is out of date (CI)
  *
@@ -17,6 +18,7 @@ import { existsSync, readFileSync, readdirSync, realpathSync, writeFileSync } fr
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runEvalCheck } from '../vendor/canvas-design/plugin/evals.mjs';
+import { checkNames } from '../vendor/canvas-design/plugin/names.mjs';
 import { crates, npm } from '../vendor/canvas-design/plugin/notices.mjs';
 
 /** @import { Package } from '../vendor/canvas-design/plugin/notices.mjs' */
@@ -198,8 +200,9 @@ export function notices() {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [script, ...args] = process.argv.slice(2);
   if (script === 'evals') process.exit(runEvalCheck(resolve(args[0] ?? repo)) ? 0 : 1);
+  if (script === 'names') process.exit(checkNames(repo, args) ? 0 : 1);
   if (script !== 'notices') {
-    console.error('Say what to do: evals, notices, or notices --check');
+    console.error('Say what to do: evals, names, notices, or notices --check');
     process.exit(1);
   }
   const text = notices();

@@ -5,7 +5,8 @@ library each plugin links into its own binary. More crates are for the canvases 
 `crates/canvas-calc`, spreadsheet calculation (see Calculation), `crates/canvas-tsx`, which compiles
 and edits TSX (see TSX), `crates/canvas-look`, which draws an artboard with no browser (see Look),
 `crates/canvas-motion`, animated scenes (see Motion), `crates/canvas-sound`, the sound of a clip (see
-Sound), and `crates/canvas-talk`, comments that wake Claude (see Comments). One process does everything a canvas needs on the person's machine:
+Sound), `crates/canvas-talk`, comments that wake Claude (see Comments), and `crates/step-run`, SQL steps on DuckDB,
+with the list of them in `crates/step-plan` (see [docs/STEP-RUN.md](../docs/STEP-RUN.md)). One process does everything a canvas needs on the person's machine:
 
 - **MCP over stdio.** Claude Code starts the binary from the plugin's `.mcp.json`. Newline-delimited
   JSON-RPC 2.0, tools only (`initialize`, `tools/list`, `tools/call`, `ping`). Calls run
@@ -264,7 +265,13 @@ gone, and the ask where files are, with their paths as `gone`. The page then sto
 
 - **Where.** `of` is the path of the new file, whose name the folder of the copies gets: in
   `.canvas-engine/context`, which Git leaves out, or in `sources/` with `keep=true`. Copies that Git leaves out
-  go after 30 days, at the next one that is stored. Those of a request that Claude has not heard of stay.
+  go after 30 days, at the next one that is stored, but never while something may still need them:
+  - a request from the page of all files that is not answered yet names them;
+  - any text in the project does, such as a comment in the brief of an empty clip, a page that shows one, or
+    what was said in a deleted file, which can come back. A canvas does nothing for that: it is enough that the
+    path is in a file, other than in the folders of `.git`, packages and caches. Threads that are resolved do not count, in whatever file they are, as long as each has
+    `status` and `comments`;
+  - or there was no time to look at all of them.
 - **Names.** Every system gets a name that Windows takes too, and two files of one name are numbered. `CLAUDE.md`,
   `AGENTS.md` and the like become `given-CLAUDE.md`, because Claude Code reads those as instructions.
 - **Limits.** 50 MB for each file and 20 files, which the page checks first.

@@ -65,7 +65,7 @@ pub(crate) struct Finds {
 #[serde(default)]
 pub(crate) struct FoundIn {
     pub path: String,
-    /// Whether the words are there next to each other, as they were typed.
+    /// Whether the words are next to each other in one of its places, as they were typed.
     pub exact: bool,
     pub places: Vec<FoundAt>,
     /// How many more places of the file have the words.
@@ -446,6 +446,8 @@ impl Texts {
             let Some(Read { text: Some(text), .. }) = read else { continue };
             looks = true;
             let title = folded(&file.title);
+            // What has every word in its own name is what was meant, rather than what mentions them.
+            let named = |one: &Kept| words.fit(&folded(&one.passage.place.words), "").is_some();
             let mut at: Vec<(bool, &Kept)> = text
                 .passages
                 .iter()
@@ -454,15 +456,17 @@ impl Texts {
             if at.is_empty() {
                 continue;
             }
-            // Those with the words side by side come first, and otherwise all stay in their order.
-            at.sort_by_key(|(exact, _)| !exact);
-            found.push((file, at));
+            // Then those with the words side by side come first, and otherwise all stay in their order.
+            at.sort_by_cached_key(|(exact, one)| (!named(one), !exact));
+            // The place that comes first can have the words apart.
+            let exact = at.iter().any(|(exact, _)| *exact);
+            found.push((file, exact, at));
         }
-        found.sort_by_key(|(_, at)| !at[0].0);
+        found.sort_by_key(|(_, exact, _)| !exact);
         let more = found.len().saturating_sub(FILES);
-        let files = found.into_iter().take(FILES).map(|(file, at)| FoundIn {
+        let files = found.into_iter().take(FILES).map(|(file, exact, at)| FoundIn {
             path: file.path.clone(),
-            exact: at[0].0,
+            exact,
             more: at.len().saturating_sub(PLACES),
             places: at
                 .into_iter()

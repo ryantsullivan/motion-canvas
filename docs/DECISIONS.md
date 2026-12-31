@@ -294,5 +294,7 @@ Defaults chosen while building, without stopping to ask, so they can be revisite
   shows an older author as AI and takes `@claude` as well as `@ai`. Parts from canvas-design change there.
 - 2026-12-30: What is copied into another clip brings the colors of its own that it is drawn in, but never one that the
   other clip or its kit has a color for by that name. It takes on the look that is there.
-- 2026-12-30: The shared scripts of canvas-design check the evals and fetch the shared parts. `assemble-plugin.mjs` and
-  `check-names.mjs` stay here, since they also check the templates, the hosts that are reached and the links of the README.
+- 2026-12-30: The shared scripts of canvas-design check the evals and fetch the shared parts. `assemble-plugin.mjs` stays here,
+  since it also checks the templates, the hosts that are reached and the links of the README.
+- 2026-12-31: Names that must stay out are looked for with the shared script too, now that it reads a list of hashes.
+  `scripts/names.test.mjs` plants made-up ones to prove it.
