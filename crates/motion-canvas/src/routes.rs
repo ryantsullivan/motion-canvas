@@ -580,9 +580,19 @@ struct Left {
 #[derive(Deserialize)]
 struct Typed {
     scene: String,
-    /// The code that the ids are from. Without it, that is the code as it is.
+    /// The code that the ids are from.
     seen: Option<String>,
+    /// Or only its mark, where all of it is too long to send. Then the code has to be the same still.
+    mark: Option<String>,
     edits: Vec<canvas_tsx::Edit>,
+}
+
+/// Tells one version of a scene's code from another, as `markOf` in the page does.
+fn mark_of(code: &str) -> String {
+    let hash = code
+        .bytes()
+        .fold(0x811c_9dc5_u32, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193));
+    format!("{}-{hash:x}", code.len())
 }
 
 /// Put what a page still had when it was left into the clip, as the person's. Changes that did arrive are the same
@@ -606,13 +616,17 @@ async fn keep_left(
             txn.apply_update(update).map_err(|_| bad())?;
         }
         let mut problem = None;
-        for Typed { scene, seen, edits } in of.words {
+        for Typed { scene, seen, mark, edits } in of.words {
             let from = crate::live::read(&txn, None).map_err(ToolError::from)?;
             let file = clip_model::code_file(&scene);
             let Some(source) = from.files.get(&file) else {
                 problem = Some(Failed::missing("This scene is gone."));
                 continue;
             };
+            if seen.is_none() && mark != Some(mark_of(source)) {
+                problem = Some(ToolError::new("The code of this scene is another by now.").into());
+                continue;
+            }
             match code::edit_since(&scene, seen.as_ref().unwrap_or(source), source, edits) {
                 Ok(edited) => {
                     let mut to = from.clone();
@@ -1300,6 +1314,12 @@ fn part_of(range: &str, whole: u64) -> Part {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_mark_of_code_is_the_one_that_the_page_makes() {
+        // The same is in canvas/test/leaving.test.ts.
+        assert_eq!(mark_of("Zoë 🚀\n"), "10-b58a2cf3");
+    }
 
     #[test]
     fn gives_the_part_that_is_asked_for() {

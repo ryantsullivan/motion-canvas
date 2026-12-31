@@ -368,7 +368,9 @@ export function areaOf(editor: Editor, state: State): Rect | null {
 /** Whether some of what is picked is still arriving or leaving, so that it is not where it is going to be. */
 export function onItsWay(editor: Editor, { elements, boxes, playing }: State): boolean {
   const { time } = boxes;
-  if (playing || editor.resting || time === undefined) return false;
+  if (playing || time === undefined) return false;
+  // Its boxes can still be those of the time before it came to rest.
+  if (editor.resting && time === editor.time) return false;
   return elements.some((id) => {
     const { enter, exit } = editor.trackOf(id) ?? {};
     return (enter && enter.at + enter.dur > time + 0.001) || (exit && exit.at < time - 0.001);

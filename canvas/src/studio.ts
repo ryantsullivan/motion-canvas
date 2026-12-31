@@ -301,6 +301,12 @@ export const templateCardUrl = (template: string, scene: string) =>
   at('templates/card', { template, scene });
 /** What browsers send for a page that is gone: 64 KiB in all. */
 const MOST_LEFT = 60_000;
+/** Tells one version of a scene's code from another, as `mark_of` in the engine does: its bytes, and FNV-1a of them. */
+export function markOf(code: string): string {
+  const bytes = new TextEncoder().encode(code);
+  const hash = bytes.reduce((hash, byte) => Math.imul(hash ^ byte, 0x01000193) >>> 0, 0x811c9dc5);
+  return `${bytes.length}-${hash.toString(16)}`;
+}
 /** Words that a page still had, as edits of the code `seen`. */
 export interface LeftWords {
   scene: string;
@@ -314,13 +320,18 @@ export interface LeftWords {
 export function leaveWith(path: string, update: Uint8Array | null, words: LeftWords[]) {
   const changes = update && { update: toBase64(update) };
   const bytes = (text: string) => new Blob([text]).size;
-  // Without the code, the engine takes its own, which is the same but for what someone else did just now.
-  const brief = words.map(({ scene, edits }) => ({ scene, edits }));
+  // The mark of the code in place of all of it, which does as long as the engine has the same code.
+  const brief = words.map(({ scene, seen, edits }) => ({ scene, mark: markOf(seen), edits }));
   // As much as goes for sure. Where nothing does, all of it may still get there.
   const ways = [
     { path, words, ...changes },
     { path, words: brief, ...changes },
-    ...(words.length ? [{ path, words: brief }] : []),
+    ...(words.length
+      ? [
+          { path, words },
+          { path, words: brief },
+        ]
+      : []),
   ].map((way) => JSON.stringify(way));
   const body = ways.find((way) => bytes(way) <= MOST_LEFT) ?? ways[0]!;
   void send(at('left'), {

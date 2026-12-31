@@ -1,5 +1,5 @@
 // What a person does first: words, charts and music in a clip that has nothing yet.
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 import { sound } from './axe';
@@ -407,6 +407,28 @@ test('a change that is on its way to the engine is kept when the page closes', a
   await page.getByRole('textbox', { name: 'Words', exact: true }).pressSequentially(' all');
   await page.goto('about:blank');
   await expect.poll(() => code(engine)).toContain('>After all<');
+});
+
+test('words are kept in a scene with very long code when the page closes', async ({
+  page,
+  engine,
+}) => {
+  await put(page, 'Heading');
+  await expect(scene(page).locator('.typing')).toBeFocused();
+  await page.keyboard.type('Before');
+  await leave(page);
+  await expect.poll(() => code(engine)).toContain('>Before<');
+  // Longer than all that a browser sends for a page that is gone.
+  const long = `// ${'A long note. '.repeat(6000)}\n${code(engine).replace('>Before<', '>Between<')}`;
+  writeFileSync(join(engine.root, 'clips/first/scenes/scene-1.tsx'), long);
+  const words = page.getByRole('textbox', { name: 'Words', exact: true });
+  await expect(words).toHaveValue('Between');
+  page.on('dialog', (dialog) => void dialog.accept());
+  // The page is gone before any of it is in the code.
+  await page.route('**/api/motion/edit*', () => {});
+  await words.pressSequentially(' and after');
+  await page.goto('about:blank');
+  await expect.poll(() => code(engine)).toContain('>Between and after<');
 });
 
 test('other scripts and emoji come from fonts that are in the video too', async ({
