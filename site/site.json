@@ -12,13 +12,13 @@
       "feature": "Plan it as a storyboard"
     },
     {
-      "title": "Charts that move",
+      "title": "Animated charts",
       "text": "Give the AI your numbers. Change one, and the bar changes with it.",
       "picture": "chart",
       "feature": "Charts from your numbers"
     },
     {
-      "title": "See a change before you take it",
+      "title": "Compare a change before you accept it",
       "text": "Play the scene as it is beside the scene as suggested, then accept or reject it.",
       "picture": "suggestion",
       "feature": "Take a change or leave it"
@@ -26,7 +26,7 @@
   ],
   "guide": [
     {
-      "title": "Side by side",
+      "title": "Work with the AI",
       "features": {
         "Work with the AI on the same clips": {
           "text": "What either of you changes shows for the other within a second. What the AI did is marked in plum.",
