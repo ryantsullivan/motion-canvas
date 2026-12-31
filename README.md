@@ -305,8 +305,8 @@ without the others, or use a recording that you made elsewhere, which also takes
 ### See what to check
 
 A small warning sign on the timeline marks what a viewer would stumble over, and the list under "To check"
-leads to each: words that are gone before anyone has read them, run off the frame, or are too small or too
-faint, time in which nothing happens, a clip that begins with an empty frame, letters that no font can write, colors that your brand does not have, and numbers that no row backs. The AI
+leads to each: words that are gone before anyone has read them, run off the frame or almost do, or are too small or too
+faint, time in which nothing happens, a scene that takes long to export, a clip that begins with an empty frame, letters that no font can write, colors that your brand does not have, and numbers that no row backs. The AI
 looks at the same list before it says that a clip is done.
 
 ### Put scenes in order

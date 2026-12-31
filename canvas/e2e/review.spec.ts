@@ -655,6 +655,8 @@ test('long words and the numbers of a chart are read before they are taken', asy
   await expect(words.locator('ins')).toContainText(/^Add Fifteen days .* Ask for less\.$/);
   await page.keyboard.press('ControlOrMeta+Backspace');
   await expect(words).toBeHidden();
+  // Until the first one is gone, the key would open it again.
+  await expect(page.getByText('1 suggestion', { exact: true })).toBeHidden();
 
   await engine.call('bind_data', {
     path: CLIP,

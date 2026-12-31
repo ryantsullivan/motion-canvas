@@ -140,6 +140,7 @@ export interface Finding {
     | 'template'
     | 'pace'
     | 'still'
+    | 'slow'
     | 'words'
     | 'letters'
     | 'color'
@@ -163,6 +164,7 @@ export const DRAWN = new Set<Finding['kind']>([
   'color',
   'clock',
   'still',
+  'slow',
   'scene',
 ]);
 

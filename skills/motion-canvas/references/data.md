@@ -46,6 +46,8 @@ has the names, so say `value` there.
 - **Place it** with `x`, `y`, `width`, `height` and `size`, the size of its words. The defaults leave room for
   a title on a 16:9 frame. On another shape, `bind_data` gives a new chart a place that fits, and in code of your
   own you give all of them.
+- **A `CountUp` is a line of text and has no box.** `x` is its middle, or its left or right end with `anchor` `start` or
+  `end`. `y` is the line that it stands on, `size` the size of its letters, and `fill` its color.
 - **Point one thing out** with `pick`: the row or the column that the title is about. The kit decides how it
   stands out. Do not color bars yourself. When the person asks for another color, give the chart `color`.
 - **One chart in a scene**, and one message in its title. The title says what the chart shows, with the number
