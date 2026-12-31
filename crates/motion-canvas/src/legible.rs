@@ -27,6 +27,10 @@ const STANDS_OUT: f64 = 3.0;
 /// Letters may touch the edge by this many pixels before they count as cut.
 const EDGE: f32 = 2.0;
 
+/// How near to the edge of the frame words may be, as a share of its short side: 40 pixels of 1080. Screens and
+/// players cut off or cover what is nearer.
+const ROOM: f32 = 40.0 / 1080.0;
+
 /// What is wrong with a scene as it looks when everything in it has arrived. `known` keeps what was found
 /// for scenes that have not changed. `framing` is the frame of an export in another shape. A scene without code, or with code that does not compile, has nothing
 /// here: that is told elsewhere.
@@ -159,6 +163,14 @@ fn judge(
                 "is cut off in this shape. Show the whole picture, or move it nearer to the middle"
                     .into(),
             );
+        } else if whole && framing.is_none() {
+            let room = [x, y, wide - x - width, high - y - height].into_iter().fold(wide, f32::min);
+            if room < ROOM * wide.min(high) {
+                wrong.push(format!(
+                    "is only {} pixels from the edge of the frame. Keep 120 free, or use fewer or smaller words",
+                    room.max(0.0).round()
+                ));
+            }
         }
         // Rounded, so that letters as large as was asked for are large enough.
         let least = (SMALLEST / seen).round();

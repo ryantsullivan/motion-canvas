@@ -32,7 +32,7 @@ use crate::{
 #[derive(Clone, Debug, Default, PartialEq, Serialize)]
 pub struct Finding {
     /// What kind of thing it is: `number`, `chart`, `rows`, `template`, `pace`, `words`,
-    /// `letters`, `color`, `clock`, `still` or `scene`.
+    /// `letters`, `color`, `clock`, `still`, `slow` or `scene`.
     pub kind: &'static str,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub scene: String,
@@ -68,7 +68,7 @@ pub fn specs() -> Vec<ToolSpec> {
     vec![
         ToolSpec::new(
             "check",
-            "Check a clip before the person sees it: numbers on a scene, in the script or in the captions that no row in `data/` has, charts and diagrams that ask for something that is not there, what a template made up and nobody has changed, a first frame with nothing on it, scenes that stand still for longer than their words take to read, words that show too briefly, run off the frame, are too small or hardly stand out, colors that the kit does not have, code that goes by the clock or by chance, sounds that do not play, narration that is longer than its scene, and rows whose workbook has newer ones: ask the person before you copy those with bind_data. Run it when a clip is written, and fix or explain what it finds.",
+            "Check a clip before the person sees it: numbers on a scene, in the script or in the captions that no row in `data/` has, charts and diagrams that ask for something that is not there, what a template made up and nobody has changed, a first frame with nothing on it, scenes that stand still for longer than their words take to read or that take long to draw and so to export, words that show too briefly, run off the frame or almost do, are too small or hardly stand out, colors that the kit does not have, code that goes by the clock or by chance, sounds that do not play, narration that is longer than its scene, and rows whose workbook has newer ones: ask the person before you copy those with bind_data. Run it when a clip is written, and fix or explain what it finds.",
             json!({
                 "type": "object",
                 "properties": {
@@ -631,6 +631,20 @@ pub fn chart_problems(contents: &Contents, scene: &str) -> Vec<Finding> {
         if !names.is_empty() {
             for pick in texts(&own("pick")).iter().filter(|pick| !names.contains(pick)) {
                 wrong.push(format!("picks `{pick}`, which is not in its rows"));
+            }
+        }
+        // A number is one line of text, and has no box to fit in.
+        if element.name == "CountUp" {
+            let given = |name: &&str| element.props.contains_key(*name);
+            let sides: Vec<_> = ["width", "height"].iter().filter(|name| given(name)).collect();
+            if !sides.is_empty() {
+                wrong.push(format!(
+                    "does not use {}. `x` is its middle unless `anchor` is `start` or `end`, `y` is the line that it stands on, and `size` is the size of its letters",
+                    sides.iter().map(|name| format!("`{name}`")).collect::<Vec<_>>().join(" or ")
+                ));
+            }
+            if given(&"color") {
+                wrong.push("does not use `color`. Give its color as `fill`".into());
             }
         }
         wrong.dedup();
