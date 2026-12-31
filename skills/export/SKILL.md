@@ -35,7 +35,8 @@ What the person asked for: $ARGUMENTS
    `height` 720, 1080 or 2160 is the size, and `fps` 30 or 60. `silent` leaves the sound out, which stays in
    the clip. Add `captions` when the clip has them and they want them: `picture` draws them in, and `srt` or
    `vtt` puts them in a file beside the video. Leave out what they did not say. A clip of 30 seconds usually takes under a minute, and a WebM
-   or 4K a few times that.
+   or 4K a few times that. A scene with hundreds of detailed things can take many minutes: `check` says so
+   first, as `slow`. Then make it lighter, or tell the person how long it takes.
 5. The clip is checked before each export, and `check` in the answer has what was found. Say what matters of it
    in a sentence, and offer to fix it and export again. The file is made either way.
 6. Tell the person where the file is, how long it is and its size, and what its `notes` say.

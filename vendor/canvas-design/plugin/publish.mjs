@@ -5,13 +5,14 @@
  *
  *   node scripts/plugin.mjs publish <folder> [--dry-run]
  *
- * It refuses a plugin that is not whole on both systems, and one that is not newer than what is there: to run
- * an old build again must not take anyone back.
+ * It refuses a plugin that is not whole on both systems, one that changed after its README was last looked at
+ * (readme.mjs), and one that is not newer than what is there: to run an old build again must not take anyone back.
  */
 import { execFileSync } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { reviewProblem } from './readme.mjs';
 import { MANIFEST, check, enginesOf, json } from './tree.mjs';
 
 /** @import { Canvas } from './canvas.mjs' */
@@ -30,6 +31,8 @@ export function publish(canvas, plugin, { dryRun = false } = {}) {
   for (const file of problems.length ? [] : [start, linux]) {
     if (!(statSync(join(plugin, file)).mode & 0o100)) problems.push(`${file}: cannot be run`);
   }
+  const unread = reviewProblem(canvas.repo);
+  if (unread) problems.push(unread);
   if (problems.length > 0) throw new Error(`Not published:\n${problems.join('\n')}`);
 
   const work = mkdtempSync(join(tmpdir(), 'canvas-publish-'));

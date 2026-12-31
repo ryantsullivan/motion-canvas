@@ -8,13 +8,16 @@ use std::process::Command;
 use std::sync::Arc;
 use std::time::Duration;
 
+use base64::Engine as _;
+use base64::engine::general_purpose::STANDARD;
 use canvas_engine::axum::body::{Body, Bytes};
 use canvas_engine::axum::extract::{DefaultBodyLimit, Query, State};
 use canvas_engine::axum::http::{HeaderMap, HeaderName, StatusCode, header};
 use canvas_engine::axum::response::{IntoResponse, Response};
 use canvas_engine::axum::routing::{get, post};
 use canvas_engine::axum::{Json, Router};
-use canvas_engine::yrs::Transact;
+use canvas_engine::yrs::updates::decoder::Decode;
+use canvas_engine::yrs::{Transact, Update};
 use canvas_engine::{Engine, ToolError, doc_key};
 use clip_model::{Clip, PUBLISHED, version_number};
 use clip_speech::models;
@@ -76,7 +79,7 @@ pub fn router(module: MotionModule, engine: Arc<Engine>) -> Router {
         .route("/templates/card", get(template_card))
         .route("/compile", post(compile).layer(DefaultBodyLimit::max(ROWS)))
         .route("/edit", post(edit))
-        .route("/words", post(keep_words))
+        .route("/left", post(keep_left))
         .route("/copy", post(copy))
         .route("/media", get(media).post(add_media))
         .route("/media/all", get(all_media))
@@ -563,36 +566,80 @@ async fn edit(Json(of): Json<Edits>) -> Result<Json<Value>, Failed> {
     }
 }
 
+/// What a page still had when it was left.
+#[derive(Deserialize)]
+struct Left {
+    path: String,
+    /// Changes that it had sent and nobody had confirmed, as a Yjs update in base64.
+    update: Option<String>,
+    #[serde(default)]
+    words: Vec<Typed>,
+}
+
+/// Words that are in no code yet.
 #[derive(Deserialize)]
 struct Typed {
-    path: String,
     scene: String,
     /// The code that the ids are from.
-    seen: String,
+    seen: Option<String>,
+    /// Or only its mark, where all of it is too long to send. Then the code has to be the same still.
+    mark: Option<String>,
     edits: Vec<canvas_tsx::Edit>,
 }
 
-/// Put words into the clip that a page still had when it was left, as the person's.
-async fn keep_words(
+/// Tells one version of a scene's code from another, as `markOf` in the page does.
+fn mark_of(code: &str) -> String {
+    let hash = code
+        .bytes()
+        .fold(0x811c_9dc5_u32, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193));
+    format!("{}-{hash:x}", code.len())
+}
+
+/// Put what a page still had when it was left into the clip, as the person's. Changes that did arrive are the same
+/// ones, so they change nothing twice. The words come after them, since the page wrote them on top.
+async fn keep_left(
     State(served): State<Served>,
-    Json(of): Json<Typed>,
+    Json(of): Json<Left>,
 ) -> Result<Json<Value>, Failed> {
     let live = served.module.open(&served.engine, &clip_path(&of.path)?).await?;
     let doc = live.doc().clone();
     blocking(move || {
+        let bad = || Failed::new(StatusCode::BAD_REQUEST, "These changes cannot be read.");
+        let update = of.update.map(|update| {
+            let bytes = STANDARD.decode(update).map_err(|_| bad())?;
+            Update::decode_v1(&bytes).map_err(|_| bad())
+        });
+        let update = update.transpose()?;
         // Read and written in one transaction, so nothing that comes meanwhile is lost.
         let mut txn = doc.transact_mut_with(PERSON);
-        let from = crate::live::read(&txn, None).map_err(ToolError::from)?;
-        let file = clip_model::code_file(&of.scene);
-        let Some(source) = from.files.get(&file) else {
-            return Err(Failed::missing("This scene is gone."));
-        };
-        let edited = code::edit_since(&of.scene, &of.seen, source, of.edits)
-            .map_err(|why| ToolError::new(why.to_string()))?;
-        let mut to = from.clone();
-        to.files.insert(file, edited.source);
-        crate::live::change(&mut txn, &from, &to);
-        Ok(Json(json!({})))
+        if let Some(update) = update {
+            txn.apply_update(update).map_err(|_| bad())?;
+        }
+        // Two texts of one scene are both from its code before either is written.
+        let before = crate::live::read(&txn, None).map_err(ToolError::from)?.files;
+        let mut problem = None;
+        for Typed { scene, seen, mark, edits } in of.words {
+            let from = crate::live::read(&txn, None).map_err(ToolError::from)?;
+            let file = clip_model::code_file(&scene);
+            let Some(source) = from.files.get(&file) else {
+                problem = Some(Failed::missing("This scene is gone."));
+                continue;
+            };
+            let same = || before.get(&file).filter(|code| mark == Some(mark_of(code)));
+            let Some(seen) = seen.as_ref().or_else(same) else {
+                problem = Some(ToolError::new("The code of this scene is another by now.").into());
+                continue;
+            };
+            match code::edit_since(&scene, seen, source, edits) {
+                Ok(edited) => {
+                    let mut to = from.clone();
+                    to.files.insert(file, edited.source);
+                    crate::live::change(&mut txn, &from, &to);
+                }
+                Err(why) => problem = Some(ToolError::new(why.to_string()).into()),
+            }
+        }
+        problem.map_or(Ok(Json(json!({}))), Err)
     })
     .await?
 }
@@ -1270,6 +1317,12 @@ fn part_of(range: &str, whole: u64) -> Part {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_mark_of_code_is_the_one_that_the_page_makes() {
+        // The same is in canvas/test/leaving.test.ts.
+        assert_eq!(mark_of("Zoë 🚀\n"), "10-b58a2cf3");
+    }
 
     #[test]
     fn gives_the_part_that_is_asked_for() {

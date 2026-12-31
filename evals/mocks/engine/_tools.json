@@ -830,7 +830,7 @@
           },
           "props": {
             "type": "object",
-            "description": "What the chart shows: `label` and `value` (columns; `value` can be a list for all but Donut, Waterfall and CountUp), `pick` (the one the scene is about), `states` (a list of { rows, label, value } that it changes between with `--state` on its track), `x`, `y`, `width`, `height`, and `size` of its words. BarChart: `stacked`, `direction`. Waterfall: `totals`. CountUp: `row`, `before`, `after`. ValueStrip: `row`. DataTable: `columns`. Null takes one away."
+            "description": "What the chart shows: `label` and `value` (columns; `value` can be a list for all but Donut, Waterfall and CountUp), `pick` (the one the scene is about), `states` (a list of { rows, label, value } that it changes between with `--state` on its track), `x`, `y`, `width`, `height`, and `size` of its words. BarChart: `stacked`, `direction`. Waterfall: `totals`. CountUp: `row`, `before`, `after`, `fill` for its color, and no `width` or `height`: `x` is its middle and `y` the line that it stands on. ValueStrip: `row`. DataTable: `columns`. Null takes one away."
           },
           "mode": {
             "enum": ["suggest", "direct"],
@@ -1488,7 +1488,7 @@
     },
     {
       "name": "check",
-      "description": "Check a clip before the person sees it: numbers on a scene, in the script or in the captions that no row in `data/` has, charts and diagrams that ask for something that is not there, what a template made up and nobody has changed, a first frame with nothing on it, scenes that stand still for longer than their words take to read, words that show too briefly, run off the frame, are too small or hardly stand out, colors that the kit does not have, code that goes by the clock or by chance, sounds that do not play, narration that is longer than its scene, and rows whose workbook has newer ones: ask the person before you copy those with bind_data. Run it when a clip is written, and fix or explain what it finds.",
+      "description": "Check a clip before the person sees it: numbers on a scene, in the script or in the captions that no row in `data/` has, charts and diagrams that ask for something that is not there, what a template made up and nobody has changed, a first frame with nothing on it, scenes that stand still for longer than their words take to read or that take long to draw and so to export, words that show too briefly, run off the frame or almost do, are too small or hardly stand out, colors that the kit does not have, code that goes by the clock or by chance, sounds that do not play, narration that is longer than its scene, and rows whose workbook has newer ones: ask the person before you copy those with bind_data. Run it when a clip is written, and fix or explain what it finds.",
       "inputSchema": {
         "type": "object",
         "properties": {

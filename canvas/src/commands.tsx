@@ -1379,7 +1379,7 @@ export function commandsOf(editor: Editor, state: State, review: ReviewState, vi
       : [
           carry,
           [
-            offer('caption.words', 'Edit words', () => editor.typeCue(state.cue!), {
+            offer('caption.words', 'Edit words', () => void editor.typeCue(state.cue!), {
               icon: icon(PencilLine),
               enabled: can,
             }),

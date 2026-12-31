@@ -414,6 +414,52 @@ test('captions are picked on the scene and get another look', async ({ page, eng
   );
 });
 
+test('the last color stays when an earlier one is answered late', async ({ page, engine }) => {
+  await addVideo(page, engine);
+  let late = 0;
+  await page.route('**/api/motion/edit*', async (route) => {
+    // Only the first time, so that it is worked out again on the color after it.
+    if (route.request().postData()?.includes('#222222') && !late++)
+      await new Promise((done) => setTimeout(done, 1000));
+    await route.continue();
+  });
+  await page.getByRole('button', { name: /^Background: / }).click();
+  const other = page.getByRole('textbox', { name: 'Background: another color' });
+  for (const one of ['#222222', '#654321']) await other.fill(one);
+  // The scene is new, so its file can still be on its way.
+  await expect(() =>
+    expect(engine.file('scenes/desk-tour.tsx')).toContain('fill="#654321"'),
+  ).toPass({ timeout: 15_000 });
+  // Long enough for the one that was late to be written after it.
+  await page.waitForTimeout(2000);
+  expect(late).toBeGreaterThan(0);
+  expect(engine.file('scenes/desk-tour.tsx')).toContain('fill="#654321"');
+  // Undo waits for what was asked before it, and takes that back.
+  late = 0;
+  for (const one of ['#222222', '#abcdef']) await other.fill(one);
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect.poll(() => late).toBeGreaterThan(0);
+  await page.waitForTimeout(3000);
+  expect(engine.file('scenes/desk-tour.tsx')).not.toContain('fill="#abcdef"');
+  // What is asked for after an undo stays.
+  await page.getByRole('button', { name: /^Background: / }).click();
+  late = 0;
+  await other.fill('#222222');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ControlOrMeta+z');
+  await expect(other).toHaveCount(0);
+  await page.getByRole('button', { name: /^Background: / }).click();
+  await other.fill('#fedcba');
+  // Pictures of scenes can be asked for before it.
+  await expect
+    .poll(() => engine.file('scenes/desk-tour.tsx'), { timeout: 20_000 })
+    .toContain('fill="#fedcba"');
+  await page.waitForTimeout(1000);
+  expect(late).toBeGreaterThan(0);
+  expect(engine.file('scenes/desk-tour.tsx')).toContain('fill="#fedcba"');
+});
+
 test('what is behind a photo or a video has a color', async ({ page, engine }) => {
   await addVideo(page, engine);
   const color = page.getByRole('button', { name: /^Background: / });

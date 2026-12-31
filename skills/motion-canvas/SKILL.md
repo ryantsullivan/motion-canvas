@@ -59,7 +59,8 @@ the first chart, number or diagram.
 without any file. The outline lists what is there under `audio`.
 
 - Start small: one piece of music for the whole clip, and an effect only where something lands that matters.
-  Tie an effect to its element with `scene` and `element`, so that it moves with it.
+  Tie an effect to its element with `scene` and `element`, so that it moves with it. That takes an element with an
+  `enter`, so write the scene first. For one that only moves by keyframes, give the effect `scene` and `at`.
 - A `rise` or a `whoosh` leads up to a moment. Start it that much earlier: `"seconds": 1.5, "at": -1.5`.
 - Music goes down by itself while someone speaks. Leave `gain` alone until the person asks for louder or softer.
 - When they want no music, or no sound at all, remove those sounds. For one silent video, export with `silent`.

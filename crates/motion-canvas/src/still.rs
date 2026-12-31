@@ -1,4 +1,5 @@
-//! When a scene has nothing on it yet, and when it stands still for longer than its words take to read. A
+//! When a scene has nothing on it yet, when it stands still for longer than its words take to read, and when
+//! it takes so long to draw that an export of it keeps people waiting. A
 //! scene is drawn small and a few times a second for it, so what its code moves counts as well as its timeline.
 
 use std::collections::HashMap;
@@ -34,6 +35,12 @@ const BLANK: f64 = 0.4;
 /// The most that reading what is not in the scene's own words, such as the labels of a chart, takes.
 const LABELS: f64 = 3.0;
 
+/// How many seconds of one processor a frame may take. Most scenes take a tenth of it, and it hardly matters
+/// how large the frame is, so small ones tell.
+const HEAVY: f64 = 0.3;
+/// How long an export of the scene has to take before that is worth a word, in seconds.
+const WAIT: f64 = 20.0;
+
 /// What was seen of a scene, in seconds from its start.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Watched {
@@ -45,6 +52,8 @@ pub(crate) struct Watched {
     empty: f64,
     /// From when until when nothing changes, for sure.
     still: Vec<(f64, f64)>,
+    /// How long one processor took to draw each frame.
+    frame: f64,
 }
 
 /// What was seen of scenes, by what they were drawn from.
@@ -76,6 +85,15 @@ pub(crate) fn findings(
         return vec![about(0.0, seconds, format!("“{}” has nothing on it.", scene.name))];
     }
     let mut out = Vec::new();
+    let processors = std::thread::available_parallelism().map_or(1, usize::from);
+    let frames = seconds * f64::from(shot.contents.clip.fps);
+    if let Some(wait) = heavy(watched.frame, frames, processors) {
+        let message = format!(
+            "“{}” takes {:.1} s to draw each frame, so an export of it takes about {wait:.0} s. Draw fewer things, fewer shapes for each copy of a small one, or only the copies that the frame shows.",
+            scene.name, watched.frame
+        );
+        out.push(Finding { kind: "slow", at: None, until: None, ..about(0.0, seconds, message) });
+    }
     let mut playing = shot.contents.clip.scenes.iter().filter(|scene| !scene.hidden);
     let first = playing.next().is_some_and(|one| one.id == scene.id);
     let last = playing.next_back().map_or(first, |one| one.id == scene.id);
@@ -120,6 +138,12 @@ pub(crate) fn findings(
     out
 }
 
+/// How long an export of a scene takes in seconds, when that is long because of what is drawn in it.
+fn heavy(frame: f64, frames: f64, processors: usize) -> Option<f64> {
+    let wait = frame * frames / processors as f64;
+    (frame > HEAVY && wait > WAIT).then_some(wait)
+}
+
 /// None for a scene that cannot be drawn, which is told elsewhere.
 fn watch(shot: &Shot, scene: &Scene, renderer: &Renderer, known: &Known) -> Option<Watched> {
     let ready = shot.unlabelled(scene).ok()?;
@@ -136,6 +160,7 @@ fn watch(shot: &Shot, scene: &Scene, renderer: &Renderer, known: &Known) -> Opti
         let ends = f64::from(frames.range.end) / f64::from(fps);
         let mut watching = Watching::default();
         let mut begun = Instant::now();
+        let mut frame_takes = 0.0;
         let drawn = renderer.draw(&ready, &frames, |frame| {
             watching.see(f64::from(frame.number) / f64::from(fps), frame.pixels);
             match frame.number {
@@ -146,9 +171,12 @@ fn watch(shot: &Shot, scene: &Scene, renderer: &Renderer, known: &Known) -> Opti
                 }
                 _ => {}
             }
+            if frame.number > 0 {
+                frame_takes = begun.elapsed().as_secs_f64() / f64::from(frame.number);
+            }
             Ok(())
         });
-        drawn.map(|_| watching.done(ends.min(scene.seconds)))
+        drawn.map(|_| Watched { frame: frame_takes, ..watching.done(ends.min(scene.seconds)) })
     };
     let seen = match look(fps(LOOKS), false) {
         Err(RenderError::Stopped) => look(fps(FEWER), true),
@@ -200,7 +228,13 @@ impl Watching {
         self.same = seconds;
         self.stood();
         let begins = self.begins.unwrap_or(seconds);
-        Watched { nothing: self.begins.is_none(), begins, empty: self.empty, still: self.still }
+        Watched {
+            nothing: self.begins.is_none(),
+            begins,
+            empty: self.empty,
+            still: self.still,
+            frame: 0.0,
+        }
     }
 }
 
@@ -228,6 +262,13 @@ mod tests {
     use super::*;
 
     #[test]
+    fn says_when_an_export_takes_long_for_what_is_drawn() {
+        assert_eq!(heavy(1.4, 120.0, 4), Some(42.0));
+        assert_eq!(heavy(1.4, 30.0, 4), None, "a short one is there soon all the same");
+        assert_eq!(heavy(0.05, 9000.0, 4), None, "it is long, and not heavy");
+    }
+
+    #[test]
     fn sees_when_it_begins_and_when_it_stands() {
         let paper = [250, 250, 250, 255].repeat(400);
         let mut dot = paper.clone();
@@ -241,7 +282,13 @@ mod tests {
         let seen = watching.done(6.0);
         assert_eq!(
             seen,
-            Watched { nothing: false, begins: 2.0, empty: 1.0, still: vec![(3.0, 6.0)] }
+            Watched {
+                nothing: false,
+                begins: 2.0,
+                empty: 1.0,
+                still: vec![(3.0, 6.0)],
+                frame: 0.0
+            }
         );
         let mut nothing = Watching::default();
         nothing.see(0.0, &paper);

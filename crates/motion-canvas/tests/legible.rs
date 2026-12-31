@@ -286,3 +286,37 @@ async fn finds_an_empty_start_and_time_in_which_nothing_moves() {
         assert_eq!(blank.count(), late_by, "{found:?}");
     }
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn finds_words_at_the_edge_and_a_number_with_a_box() {
+    let project = Project::new();
+    let source = r##"import { color, font } from '@kit';
+import { CountUp } from '@chart';
+export default () => (
+  <g fontFamily={font.sans}>
+    <text data-dc-id="edge" x={1904} y={300} textAnchor="end" fontSize={90} fill={color.text}>Near</text>
+    <text data-dc-id="room" x={1870} y={500} textAnchor="end" fontSize={90} fill={color.text}>Room</text>
+    <CountUp data-dc-id="n" rows="n.csv" x={900} y={900} width={600} size={200} color={color.accent} />
+  </g>
+);
+"##;
+    let still = json!({ "version": 1, "tracks": {} });
+    let rows = json!({ "path": "c", "file": "n.csv", "csv": "What,n\nMissed,72\n" });
+    let (ok, said) = project.call("bind_data", rows).await;
+    assert!(ok, "{said}");
+    let scene = json!({ "path": "c", "scene": "title", "source": source, "mode": "direct", "timeline": still });
+    let (ok, said) = project.call("write_scene", scene).await;
+    assert!(ok, "{said}");
+    let found = check(&project, "c").await;
+    let of = |id: &str| -> Vec<&str> {
+        found.iter().filter(|(_, element, _)| element == id).map(|(.., says)| &**says).collect()
+    };
+    assert!(of("edge").len() == 1 && of("edge")[0].contains("from the edge"), "{found:#?}");
+    assert_eq!(of("room"), [""; 0], "{found:#?}");
+    let number = of("n").join(" ");
+    assert!(number.contains("`width`") && number.contains("`fill`"), "{found:#?}");
+
+    let box_ = json!({ "path": "c", "file": "n.csv", "scene": "title", "element": "new", "chart": "CountUp", "props": { "width": 600 } });
+    let (ok, said) = project.call("bind_data", box_).await;
+    assert!(!ok && said.as_str().unwrap().contains("`x` is its middle"), "{said}");
+}

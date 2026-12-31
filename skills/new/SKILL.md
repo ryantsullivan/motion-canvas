@@ -120,4 +120,5 @@ Keep the scenes of one clip alike: the same left edge, the same sizes for the sa
 
 Say in two or three sentences what the clip says, what you assumed, and what is a stand-in. Mention that
 they can double-click any words to change them, drag the bars on the timeline, or tell you what to change.
-Offer `/motion-canvas:export` for the video. Do not export before they ask.
+Offer `/motion-canvas:export` for the video, and do not export before they ask. When the brief asks for the
+finished video, that is asking: export it as the `export` skill says, and give them the file with the link.

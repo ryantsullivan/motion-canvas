@@ -63,6 +63,11 @@ async fn claude_sets_the_sounds_in_one_step() {
         let (ok, said) = call(args).await;
         assert!(!ok && said.as_str().unwrap().contains(why), "{said}");
     }
+    // All that would not play are named at once.
+    let late = |id: &str| json!({ "id": id, "kind": "effect", "preset": "tick", "at": 9000 });
+    let (ok, said) = call(json!({ "path": "c", "add": [late("one"), late("two")] })).await;
+    let said = said.as_str().unwrap();
+    assert!(!ok && said.contains("`one` would") && said.contains("`two` would"), "{said}");
     assert_eq!(history.depth().undo, 2, "what is refused changes nothing");
 
     // A change that leaves a sound without its moment says so, and so does the outline.
